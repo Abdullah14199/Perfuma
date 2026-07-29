@@ -1,0 +1,64 @@
+import 'package:equatable/equatable.dart';
+
+class OrderItemEntity extends Equatable {
+  final String productId;
+  final String productName;
+  final String productImage;
+  final double price;
+  final int quantity;
+
+  const OrderItemEntity({
+    required this.productId,
+    required this.productName,
+    required this.productImage,
+    required this.price,
+    required this.quantity,
+  });
+
+  double get totalPrice => price * quantity;
+
+  @override
+  List<Object> get props => [productId, quantity];
+}
+
+enum OrderStatus { pending, confirmed, delivered, cancelled }
+
+class OrderEntity extends Equatable {
+  final String id;
+  final String userId;
+  final List<OrderItemEntity> items;
+  final double totalAmount;
+  final OrderStatus status;
+  final String deliveryAddress;
+  final String customerName;
+  final String customerPhone;
+  final DateTime createdAt;
+
+  const OrderEntity({
+    required this.id,
+    required this.userId,
+    required this.items,
+    required this.totalAmount,
+    required this.status,
+    required this.deliveryAddress,
+    required this.customerName,
+    required this.customerPhone,
+    required this.createdAt,
+  });
+
+  String get statusLabel {
+    switch (status) {
+      case OrderStatus.pending:
+        return 'Pending';
+      case OrderStatus.confirmed:
+        return 'Confirmed';
+      case OrderStatus.delivered:
+        return 'Delivered';
+      case OrderStatus.cancelled:
+        return 'Cancelled';
+    }
+  }
+
+  @override
+  List<Object> get props => [id, userId, status];
+}

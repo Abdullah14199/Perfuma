@@ -1,4 +1,4 @@
-package com.example.mohy_clothes
+package com.perfuma.perfuma
 
 import io.flutter.embedding.android.FlutterActivity
 

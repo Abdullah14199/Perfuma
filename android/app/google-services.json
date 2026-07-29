@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "202734011838",
+    "project_id": "perfuma-137df",
+    "storage_bucket": "perfuma-137df.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:202734011838:android:075b53d37f4da547a965ef",
+        "android_client_info": {
+          "package_name": "com.perfuma.perfuma"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDv9zEDjn4ZrzNrdHsBFf0W_GmB2k1O-p8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
