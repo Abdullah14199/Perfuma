@@ -7,7 +7,7 @@ plugins {
 
 android {
     namespace = "com.perfuma.perfuma"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 36
     ndkVersion = "27.0.12077973"
 
     compileOptions {
@@ -22,8 +22,8 @@ android {
     defaultConfig {
         applicationId = "com.perfuma.perfuma"
         minSdk = 23
-        targetSdk = flutter.targetSdkVersion
-        versionCode = 3
+        targetSdk = 36
+        versionCode = 6
         versionName = flutter.versionName
     }
 

@@ -233,7 +233,7 @@ class _ProductDetails extends StatelessWidget {
         Text(product.name, style: textTheme.headlineSmall),
         const SizedBox(height: 16),
         Text(
-          '\$${product.price.toStringAsFixed(2)}',
+          'LE ${product.price.toStringAsFixed(0)}',
           style: textTheme.headlineMedium?.copyWith(
             color: AppColors.primary,
             fontWeight: FontWeight.w700,

@@ -69,7 +69,7 @@ class CartPage extends StatelessWidget {
               children: [
                 Text(AppStrings.subtotal, style: textTheme.bodyMedium),
                 Text(
-                  '\$${state.totalAmount.toStringAsFixed(2)}',
+                  'LE ${state.subtotalAmount.toStringAsFixed(0)}',
                   style: textTheme.bodyMedium?.copyWith(
                     fontWeight: FontWeight.w600,
                     color: AppColors.textPrimary,
@@ -77,6 +77,22 @@ class CartPage extends StatelessWidget {
                 ),
               ],
             ),
+            if (state.totalBottleFee > 0) ...[
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('Bottle Fees', style: textTheme.bodyMedium),
+                  Text(
+                    '+LE ${state.totalBottleFee.toStringAsFixed(0)}',
+                    style: textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ],
+              ),
+            ],
             const SizedBox(height: 8),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -97,7 +113,7 @@ class CartPage extends StatelessWidget {
                   style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 Text(
-                  '\$${state.totalAmount.toStringAsFixed(2)}',
+                  'LE ${state.totalAmount.toStringAsFixed(0)}',
                   style: textTheme.titleMedium?.copyWith(
                     color: AppColors.primary,
                     fontWeight: FontWeight.w700,

@@ -8,6 +8,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     on<AddToCart>(_onAddToCart);
     on<RemoveFromCart>(_onRemoveFromCart);
     on<UpdateCartQuantity>(_onUpdateQuantity);
+    on<ToggleBottle>(_onToggleBottle);
     on<ClearCart>(_onClearCart);
   }
 
@@ -36,6 +37,15 @@ class CartBloc extends Bloc<CartEvent, CartState> {
       } else {
         items[index] = items[index].copyWith(quantity: event.quantity);
       }
+    }
+    emit(CartState(items: items));
+  }
+
+  void _onToggleBottle(ToggleBottle event, Emitter<CartState> emit) {
+    final items = List<CartItemEntity>.from(state.items);
+    final index = items.indexWhere((i) => i.product.id == event.productId);
+    if (index >= 0) {
+      items[index] = items[index].copyWith(withBottle: !items[index].withBottle);
     }
     emit(CartState(items: items));
   }

@@ -93,6 +93,10 @@ class ProfilePage extends StatelessWidget {
                   ),
                 ]),
                 const SizedBox(height: 24),
+                Text('About Perfuma', style: textTheme.titleMedium),
+                const SizedBox(height: 12),
+                _buildAboutCard(context),
+                const SizedBox(height: 24),
                 Text('Contact Us', style: textTheme.titleMedium),
                 const SizedBox(height: 12),
                 _buildContactCard(context),
@@ -111,6 +115,41 @@ class ProfilePage extends StatelessWidget {
             ),
           );
         },
+      ),
+    );
+  }
+
+  Widget _buildAboutCard(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.divider),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              gradient: AppColors.goldGradient,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(Icons.storefront_outlined, color: AppColors.white, size: 20),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Text(
+              'Perfuma is an Egyptian brand established in 2025, we aim to provide each client with their own signature perfume, our products are mix of the high quality of the world branded perfumes, and our own signature perfume lines.',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: AppColors.textSecondary,
+                height: 1.6,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

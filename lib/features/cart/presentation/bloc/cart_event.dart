@@ -32,6 +32,13 @@ class UpdateCartQuantity extends CartEvent {
   List<Object> get props => [productId, quantity];
 }
 
+class ToggleBottle extends CartEvent {
+  final String productId;
+  const ToggleBottle({required this.productId});
+  @override
+  List<Object> get props => [productId];
+}
+
 class ClearCart extends CartEvent {
   const ClearCart();
 }

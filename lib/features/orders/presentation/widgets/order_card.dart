@@ -218,7 +218,7 @@ class OrderCard extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        '\$${item.totalPrice.toStringAsFixed(2)}',
+                        'LE ${item.totalPrice.toStringAsFixed(0)}',
                         style: textTheme.bodyMedium?.copyWith(
                           color: AppColors.textPrimary,
                           fontWeight: FontWeight.w500,
@@ -254,7 +254,7 @@ class OrderCard extends StatelessWidget {
                       style: textTheme.bodySmall,
                     ),
                     Text(
-                      'Total: \$${order.totalAmount.toStringAsFixed(2)}',
+                      'Total: LE ${order.totalAmount.toStringAsFixed(0)}',
                       style: textTheme.titleSmall?.copyWith(
                         color: AppColors.primary,
                         fontWeight: FontWeight.w700,

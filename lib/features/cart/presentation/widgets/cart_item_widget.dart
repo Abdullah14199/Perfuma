@@ -16,74 +16,147 @@ class CartItemWidget extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColors.divider),
       ),
-      child: Row(
+      child: Column(
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: CachedNetworkImage(
-              imageUrl: item.product.imageUrl,
-              width: 80,
-              height: 80,
-              fit: BoxFit.cover,
-              placeholder: (_, __) => Container(
-                color: AppColors.surfaceVariant,
-                child: const Icon(Icons.spa, color: AppColors.border),
-              ),
-              errorWidget: (_, __, ___) => Container(
-                color: AppColors.surfaceVariant,
-                child: const Icon(Icons.spa, color: AppColors.border),
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          // ── Product row ──────────────────────────────────────────────
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
               children: [
-                Text(
-                  item.product.brand,
-                  style: textTheme.bodySmall?.copyWith(color: AppColors.primary),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  item.product.name,
-                  style: textTheme.titleSmall,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  item.product.volume,
-                  style: textTheme.bodySmall,
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Text(
-                      '\$${item.totalPrice.toStringAsFixed(2)}',
-                      style: textTheme.titleSmall?.copyWith(
-                        color: AppColors.primary,
-                        fontWeight: FontWeight.w700,
-                      ),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: CachedNetworkImage(
+                    imageUrl: item.product.imageUrl,
+                    width: 80,
+                    height: 80,
+                    fit: BoxFit.cover,
+                    placeholder: (_, __) => Container(
+                      color: AppColors.surfaceVariant,
+                      child: const Icon(Icons.spa, color: AppColors.border),
                     ),
-                    const Spacer(),
-                    _QuantityControl(item: item),
-                  ],
+                    errorWidget: (_, __, ___) => Container(
+                      color: AppColors.surfaceVariant,
+                      child: const Icon(Icons.spa, color: AppColors.border),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.product.brand,
+                        style: textTheme.bodySmall?.copyWith(color: AppColors.primary),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        item.product.name,
+                        style: textTheme.titleSmall,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(item.product.volume, style: textTheme.bodySmall),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'LE ${item.totalPrice.toStringAsFixed(0)}',
+                                style: textTheme.titleSmall?.copyWith(
+                                  color: AppColors.primary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              if (item.withBottle)
+                                Text(
+                                  '+LE 120 bottle',
+                                  style: textTheme.bodySmall?.copyWith(
+                                    color: AppColors.primary,
+                                    fontSize: 11,
+                                  ),
+                                ),
+                            ],
+                          ),
+                          const Spacer(),
+                          _QuantityControl(item: item),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.delete_outline, size: 20, color: AppColors.textHint),
+                  onPressed: () => context
+                      .read<CartBloc>()
+                      .add(RemoveFromCart(productId: item.product.id)),
                 ),
               ],
             ),
           ),
-          IconButton(
-            icon: const Icon(Icons.delete_outline, size: 20, color: AppColors.textHint),
-            onPressed: () {
-              context.read<CartBloc>().add(RemoveFromCart(productId: item.product.id));
-            },
+
+          // ── Bottle option ────────────────────────────────────────────
+          InkWell(
+            onTap: () => context
+                .read<CartBloc>()
+                .add(ToggleBottle(productId: item.product.id)),
+            borderRadius: const BorderRadius.vertical(bottom: Radius.circular(12)),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: item.withBottle
+                    ? AppColors.primary.withValues(alpha: 0.06)
+                    : AppColors.surfaceVariant.withValues(alpha: 0.5),
+                borderRadius: const BorderRadius.vertical(bottom: Radius.circular(12)),
+                border: Border(
+                  top: BorderSide(color: AppColors.divider),
+                ),
+              ),
+              child: Row(
+                children: [
+                  IgnorePointer(
+                    child: SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: Checkbox(
+                        value: item.withBottle,
+                        onChanged: (_) {},
+                        activeColor: AppColors.primary,
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  const Icon(Icons.local_florist_outlined, size: 16, color: AppColors.primary),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'Add original bottle',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: AppColors.textPrimary,
+                            fontWeight: FontWeight.w500,
+                          ),
+                    ),
+                  ),
+                  Text(
+                    '+LE 120',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: AppColors.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ],
       ),
@@ -102,11 +175,11 @@ class _QuantityControl extends StatelessWidget {
         _CircleButton(
           icon: Icons.remove,
           onTap: () => context.read<CartBloc>().add(
-            UpdateCartQuantity(
-              productId: item.product.id,
-              quantity: item.quantity - 1,
-            ),
-          ),
+                UpdateCartQuantity(
+                  productId: item.product.id,
+                  quantity: item.quantity - 1,
+                ),
+              ),
         ),
         SizedBox(
           width: 32,
@@ -119,11 +192,11 @@ class _QuantityControl extends StatelessWidget {
         _CircleButton(
           icon: Icons.add,
           onTap: () => context.read<CartBloc>().add(
-            UpdateCartQuantity(
-              productId: item.product.id,
-              quantity: item.quantity + 1,
-            ),
-          ),
+                UpdateCartQuantity(
+                  productId: item.product.id,
+                  quantity: item.quantity + 1,
+                ),
+              ),
         ),
       ],
     );

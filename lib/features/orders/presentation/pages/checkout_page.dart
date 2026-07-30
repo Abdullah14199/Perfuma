@@ -377,7 +377,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                             ),
                           ),
                           Text(
-                            '\$${item.totalPrice.toStringAsFixed(2)}',
+                            'LE ${item.totalPrice.toStringAsFixed(0)}',
                             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                                   color: AppColors.textPrimary,
                                   fontWeight: FontWeight.w500,
@@ -398,7 +398,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                           ?.copyWith(fontWeight: FontWeight.w700),
                     ),
                     Text(
-                      '\$${state.totalAmount.toStringAsFixed(2)}',
+                      'LE ${state.totalAmount.toStringAsFixed(0)}',
                       style: Theme.of(context).textTheme.titleSmall?.copyWith(
                             color: AppColors.primary,
                             fontWeight: FontWeight.w700,
@@ -477,7 +477,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
     if (order == null) return;
 
     final itemLines = order.items.map((item) {
-      return '  • ${item.quantity}x ${item.productName} — \$${item.totalPrice.toStringAsFixed(2)}';
+      return '  • ${item.quantity}x ${item.productName} — LE ${item.totalPrice.toStringAsFixed(0)}';
     }).join('\n');
 
     final message = '''
@@ -491,7 +491,7 @@ Address: ${order.deliveryAddress}
 Items:
 $itemLines
 
-Total: \$${order.totalAmount.toStringAsFixed(2)}
+Total: LE ${order.totalAmount.toStringAsFixed(0)}
 Payment: Cash on Delivery
 ''';
 

@@ -6,8 +6,13 @@ class CartState extends Equatable {
 
   const CartState({this.items = const []});
 
-  double get totalAmount =>
-      items.fold(0, (sum, item) => sum + item.totalPrice);
+  double get subtotalAmount =>
+      items.fold(0, (sum, item) => sum + item.product.price * item.quantity);
+
+  double get totalBottleFee =>
+      items.fold(0, (sum, item) => sum + (item.withBottle ? CartItemEntity.bottleFee : 0));
+
+  double get totalAmount => subtotalAmount + totalBottleFee;
 
   int get totalItems => items.fold(0, (sum, item) => sum + item.quantity);
 
