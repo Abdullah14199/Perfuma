@@ -7,11 +7,16 @@ import '../../../../core/utils/responsive_util.dart';
 import '../../../cart/presentation/bloc/cart_bloc.dart';
 import '../../../cart/presentation/bloc/cart_state.dart';
 
-class AppShell extends StatelessWidget {
+class AppShell extends StatefulWidget {
   final StatefulNavigationShell navigationShell;
 
   const AppShell({super.key, required this.navigationShell});
 
+  @override
+  State<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends State<AppShell> {
   static const _destinations = [
     _NavDest(icon: Icons.home_outlined, activeIcon: Icons.home, label: AppStrings.home),
     _NavDest(icon: Icons.shopping_bag_outlined, activeIcon: Icons.shopping_bag, label: AppStrings.cart),
@@ -20,9 +25,9 @@ class AppShell extends StatelessWidget {
   ];
 
   void _onTap(int index) {
-    navigationShell.goBranch(
+    widget.navigationShell.goBranch(
       index,
-      initialLocation: index == navigationShell.currentIndex,
+      initialLocation: index == widget.navigationShell.currentIndex,
     );
   }
 
@@ -32,14 +37,14 @@ class AppShell extends StatelessWidget {
 
     if (isDesktop) {
       return _DesktopShell(
-        navigationShell: navigationShell,
+        navigationShell: widget.navigationShell,
         destinations: _destinations,
         onTap: _onTap,
       );
     }
 
     return _MobileShell(
-      navigationShell: navigationShell,
+      navigationShell: widget.navigationShell,
       destinations: _destinations,
       onTap: _onTap,
     );

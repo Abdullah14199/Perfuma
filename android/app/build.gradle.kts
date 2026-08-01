@@ -23,8 +23,8 @@ android {
         applicationId = "com.perfuma.perfuma"
         minSdk = 23
         targetSdk = 36
-        versionCode = 6
-        versionName = flutter.versionName
+        versionCode = 7
+        versionName = "1.0.1"
     }
 
     buildTypes {

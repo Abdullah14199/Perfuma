@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_strings.dart';
+import '../../../../core/services/version_check_service.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_event.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
@@ -21,6 +22,10 @@ class _SplashPageState extends State<SplashPage>
   late Animation<double> _fadeAnim;
   late Animation<double> _scaleAnim;
 
+  AuthState? _pendingAuthState;
+  bool _versionCheckDone = false;
+  bool _forceUpdateActive = false;
+
   @override
   void initState() {
     super.initState();
@@ -35,7 +40,44 @@ class _SplashPageState extends State<SplashPage>
       CurvedAnimation(parent: _controller, curve: Curves.easeOutBack),
     );
     _controller.forward();
+
     context.read<AuthBloc>().add(const AuthCheckRequested());
+    _runVersionCheck();
+  }
+
+  Future<void> _runVersionCheck() async {
+    final info = await VersionCheckService.check();
+
+    if (!mounted) return;
+
+    if (info != null && info.hasUpdate) {
+      if (info.forceUpdate) {
+        setState(() => _forceUpdateActive = true);
+      }
+      // Show dialog — awaiting it only matters for soft updates (forceUpdate=false)
+      // For force updates this never resolves, which is intentional
+      await VersionCheckService.showDialog(context, info);
+    }
+
+    if (!mounted) return;
+    setState(() => _versionCheckDone = true);
+    _tryNavigate();
+  }
+
+  void _tryNavigate() {
+    if (!_versionCheckDone) return;
+    if (_forceUpdateActive) return;
+    if (_pendingAuthState == null) return;
+
+    final state = _pendingAuthState!;
+    Future.delayed(const Duration(milliseconds: 600), () {
+      if (!mounted) return;
+      if (state is AuthAuthenticated) {
+        context.go('/home');
+      } else if (state is AuthUnauthenticated) {
+        context.go(state.toRegister ? '/register' : '/login');
+      }
+    });
   }
 
   @override
@@ -48,16 +90,9 @@ class _SplashPageState extends State<SplashPage>
   Widget build(BuildContext context) {
     return BlocListener<AuthBloc, AuthState>(
       listener: (context, state) {
-        if (state is AuthAuthenticated) {
-          Future.delayed(const Duration(milliseconds: 600), () {
-            if (!context.mounted) return;
-            context.go('/home');
-          });
-        } else if (state is AuthUnauthenticated) {
-          Future.delayed(const Duration(milliseconds: 600), () {
-            if (!context.mounted) return;
-            context.go('/login');
-          });
+        if (state is AuthAuthenticated || state is AuthUnauthenticated) {
+          _pendingAuthState = state;
+          _tryNavigate();
         }
       },
       child: Scaffold(
