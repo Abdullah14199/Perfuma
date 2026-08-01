@@ -24,7 +24,11 @@ class AuthAuthenticated extends AuthState {
 }
 
 class AuthUnauthenticated extends AuthState {
-  const AuthUnauthenticated();
+  final bool toRegister;
+  const AuthUnauthenticated({this.toRegister = false});
+
+  @override
+  List<Object?> get props => [toRegister];
 }
 
 class AuthFailureState extends AuthState {
@@ -33,4 +37,8 @@ class AuthFailureState extends AuthState {
 
   @override
   List<Object> get props => [message];
+}
+
+class AuthGuest extends AuthState {
+  const AuthGuest();
 }

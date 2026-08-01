@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import '../../domain/entities/user_entity.dart';
 
 abstract class AuthEvent extends Equatable {
   const AuthEvent();
@@ -38,4 +39,23 @@ class AuthSignUpRequested extends AuthEvent {
 
 class AuthSignOutRequested extends AuthEvent {
   const AuthSignOutRequested();
+}
+
+class AuthContinueAsGuest extends AuthEvent {
+  const AuthContinueAsGuest();
+}
+
+class AuthReturnToSignIn extends AuthEvent {
+  const AuthReturnToSignIn();
+}
+
+class AuthReturnToRegister extends AuthEvent {
+  const AuthReturnToRegister();
+}
+
+class AuthProfileUpdated extends AuthEvent {
+  final UserEntity user;
+  const AuthProfileUpdated({required this.user});
+  @override
+  List<Object> get props => [user];
 }

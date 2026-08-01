@@ -8,6 +8,7 @@ abstract class AuthRemoteDataSource {
   Future<UserModel> signUp({required String name, required String email, required String password, String? phone});
   Future<void> signOut();
   Future<UserModel?> getCurrentUser();
+  Future<UserModel> updateProfile({required String uid, required String name, String? phone, String? address});
 }
 
 class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
@@ -89,6 +90,27 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       final doc = await _firestore.collection('users').doc(user.uid).get();
       if (doc.exists) return UserModel.fromMap(doc.data()!);
       return UserModel(uid: user.uid, name: user.displayName ?? '', email: user.email ?? '');
+    } catch (e) {
+      throw ServerException(message: e.toString());
+    }
+  }
+
+  @override
+  Future<UserModel> updateProfile({
+    required String uid,
+    required String name,
+    String? phone,
+    String? address,
+  }) async {
+    try {
+      await _firestore.collection('users').doc(uid).update({
+        'name': name,
+        'phone': phone,
+        'address': address,
+      });
+      await _auth.currentUser?.updateDisplayName(name);
+      final doc = await _firestore.collection('users').doc(uid).get();
+      return UserModel.fromMap(doc.data()!);
     } catch (e) {
       throw ServerException(message: e.toString());
     }

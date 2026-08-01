@@ -23,6 +23,10 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthSignInRequested>(_onSignInRequested);
     on<AuthSignUpRequested>(_onSignUpRequested);
     on<AuthSignOutRequested>(_onSignOutRequested);
+    on<AuthContinueAsGuest>(_onContinueAsGuest);
+    on<AuthReturnToSignIn>(_onReturnToSignIn);
+    on<AuthReturnToRegister>(_onReturnToRegister);
+    on<AuthProfileUpdated>(_onProfileUpdated);
   }
 
   Future<void> _onCheckRequested(
@@ -82,5 +86,21 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       (failure) => emit(AuthFailureState(message: failure.message)),
       (_) => emit(const AuthUnauthenticated()),
     );
+  }
+
+  void _onContinueAsGuest(AuthContinueAsGuest event, Emitter<AuthState> emit) {
+    emit(const AuthGuest());
+  }
+
+  void _onReturnToSignIn(AuthReturnToSignIn event, Emitter<AuthState> emit) {
+    emit(const AuthUnauthenticated());
+  }
+
+  void _onReturnToRegister(AuthReturnToRegister event, Emitter<AuthState> emit) {
+    emit(const AuthUnauthenticated(toRegister: true));
+  }
+
+  void _onProfileUpdated(AuthProfileUpdated event, Emitter<AuthState> emit) {
+    emit(AuthAuthenticated(user: event.user));
   }
 }

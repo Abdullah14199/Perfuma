@@ -66,4 +66,24 @@ class AuthRepositoryImpl implements AuthRepository {
       return Left(ServerFailure(message: e.message));
     }
   }
+
+  @override
+  Future<Either<Failure, UserEntity>> updateProfile({
+    required String uid,
+    required String name,
+    String? phone,
+    String? address,
+  }) async {
+    try {
+      final user = await remoteDataSource.updateProfile(
+        uid: uid,
+        name: name,
+        phone: phone,
+        address: address,
+      );
+      return Right(user);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(message: e.message));
+    }
+  }
 }

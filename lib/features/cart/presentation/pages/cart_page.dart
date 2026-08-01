@@ -5,6 +5,9 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/utils/responsive_util.dart';
 import '../../../../core/widgets/empty_state_widget.dart';
+import '../../../auth/presentation/bloc/auth_bloc.dart';
+import '../../../auth/presentation/bloc/auth_event.dart';
+import '../../../auth/presentation/bloc/auth_state.dart';
 import '../bloc/cart_bloc.dart';
 import '../bloc/cart_state.dart';
 import '../widgets/cart_item_widget.dart';
@@ -49,6 +52,48 @@ class CartPage extends StatelessWidget {
             ],
           );
         },
+      ),
+    );
+  }
+
+  void _showGuestCheckoutDialog(BuildContext context) {
+    showDialog(
+      context: context,
+
+      builder: (ctx) => AlertDialog(
+        title: const Text('Sign in to Checkout'),
+        content: const Text(
+          'You need an account to place an order. Sign in or create a free account to continue.',
+        ),
+        actions: [
+          Align(
+            alignment: Alignment.topLeft,
+            child: TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+          ),
+          Align(
+            alignment: Alignment.topLeft,
+            child: TextButton(
+              onPressed: () {
+                Navigator.pop(ctx);
+                context.read<AuthBloc>().add(const AuthReturnToRegister());
+              },
+              child: const Text('Create Account'),
+            ),
+          ),
+          Align(
+            alignment: Alignment.topLeft,
+            child: TextButton(
+              onPressed: () {
+                Navigator.pop(ctx);
+                context.read<AuthBloc>().add(const AuthReturnToSignIn());
+              },
+              child: const Text('Sign In'),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -122,9 +167,16 @@ class CartPage extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: () => context.push('/orders/checkout'),
-              child: Text(AppStrings.checkout.toUpperCase()),
+            BlocBuilder<AuthBloc, AuthState>(
+              builder: (context, authState) {
+                final isGuest = authState is AuthGuest;
+                return ElevatedButton(
+                  onPressed: isGuest
+                      ? () => _showGuestCheckoutDialog(context)
+                      : () => context.push('/orders/checkout'),
+                  child: Text(AppStrings.checkout.toUpperCase()),
+                );
+              },
             ),
           ],
         ),

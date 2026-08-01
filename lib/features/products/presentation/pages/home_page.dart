@@ -11,6 +11,7 @@ import '../../../cart/presentation/bloc/cart_event.dart';
 import '../bloc/products_bloc.dart';
 import '../bloc/products_event.dart';
 import '../bloc/products_state.dart';
+import '../widgets/banner_carousel.dart';
 import '../widgets/product_card.dart';
 
 class HomePage extends StatefulWidget {
@@ -61,43 +62,66 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    final isDesktop = ResponsiveUtil.isDesktop(context);
     final padding = ResponsiveUtil.horizontalPadding(context);
 
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child: Column(
-          children: [
-            _buildHeader(context, padding),
-            _buildSearchBar(context, padding),
-            _buildCategories(context, padding),
-            const SizedBox(height: 8),
-            Expanded(
-              child: BlocBuilder<ProductsBloc, ProductsState>(
-                builder: (context, state) {
-                  if (state is ProductsLoading) {
-                    return const CustomLoading();
-                  } else if (state is ProductsLoaded) {
-                    if (state.filteredProducts.isEmpty) {
-                      return EmptyStateWidget(
-                        icon: Icons.search_off,
-                        title: AppStrings.noProducts,
-                        subtitle: 'Try a different category or search term',
-                      );
-                    }
-                    return _buildGrid(context, state, padding, isDesktop);
-                  } else if (state is ProductsError) {
-                    return ErrorStateWidget(
+        child: BlocBuilder<ProductsBloc, ProductsState>(
+          builder: (context, state) {
+            return CustomScrollView(
+              slivers: [
+                // App header — scrolls away with the banner
+                SliverToBoxAdapter(child: _buildHeader(context, padding)),
+
+                // Banner carousel — scrolls away
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(padding, 16, padding, 0),
+                    child: const BannerCarousel(),
+                  ),
+                ),
+
+                // Search bar + categories — always visible
+                SliverPersistentHeader(
+                  pinned: true,
+                  delegate: _StickySearchDelegate(
+                    searchController: _searchController,
+                    categories: _categories,
+                    selectedCategory: _selectedCategory,
+                    onSelected: _onCategorySelected,
+                    padding: padding,
+                  ),
+                ),
+
+                SliverToBoxAdapter(child: const SizedBox(height: 8)),
+
+                // Products
+                if (state is ProductsLoading)
+                  const SliverFillRemaining(child: CustomLoading())
+                else if (state is ProductsLoaded &&
+                    state.filteredProducts.isEmpty)
+                  SliverFillRemaining(
+                    child: EmptyStateWidget(
+                      icon: Icons.search_off,
+                      title: AppStrings.noProducts,
+                      subtitle: 'Try a different category or search term',
+                    ),
+                  )
+                else if (state is ProductsError)
+                  SliverFillRemaining(
+                    child: ErrorStateWidget(
                       message: state.message,
-                      onRetry: () => context.read<ProductsBloc>().add(const LoadProducts()),
-                    );
-                  }
-                  return const SizedBox.shrink();
-                },
-              ),
-            ),
-          ],
+                      onRetry: () => context
+                          .read<ProductsBloc>()
+                          .add(const LoadProducts()),
+                    ),
+                  )
+                else if (state is ProductsLoaded)
+                  _buildGrid(context, state, padding),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -131,77 +155,123 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _buildSearchBar(BuildContext context, double padding) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(padding, 16, padding, 0),
-      child: TextField(
-        controller: _searchController,
-        decoration: InputDecoration(
-          hintText: AppStrings.searchProducts,
-          prefixIcon: const Icon(Icons.search, size: 20),
-          suffixIcon: _searchController.text.isNotEmpty
-              ? IconButton(
-                  icon: const Icon(Icons.clear, size: 18),
-                  onPressed: () {
-                    _searchController.clear();
-                  },
-                )
-              : null,
+  Widget _buildGrid(
+      BuildContext context, ProductsLoaded state, double padding) {
+    final columns = ResponsiveUtil.productGridColumns(context);
+    return SliverPadding(
+      padding: EdgeInsets.fromLTRB(padding, 0, padding, 100),
+      sliver: SliverGrid(
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: columns,
+          childAspectRatio: 0.65,
+          crossAxisSpacing: 12,
+          mainAxisSpacing: 12,
+        ),
+        delegate: SliverChildBuilderDelegate(
+          (context, index) {
+            final product = state.filteredProducts[index];
+            return ProductCard(
+              product: product,
+              onAddToCart: product.inStock
+                  ? () {
+                      context
+                          .read<CartBloc>()
+                          .add(AddToCart(product: product));
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('${product.name} added to cart'),
+                          duration: const Duration(seconds: 2),
+                        ),
+                      );
+                    }
+                  : null,
+            );
+          },
+          childCount: state.filteredProducts.length,
         ),
       ),
     );
   }
+}
 
-  Widget _buildCategories(BuildContext context, double padding) {
-    return SizedBox(
-      height: 52,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: EdgeInsets.fromLTRB(padding, 12, padding, 4),
-        itemCount: _categories.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 8),
-        itemBuilder: (context, index) {
-          final cat = _categories[index];
-          final selected = cat == _selectedCategory;
-          return ChoiceChip(
-            label: Text(cat),
-            selected: selected,
-            onSelected: (_) => _onCategorySelected(cat),
-            showCheckmark: false,
-          );
-        },
+class _StickySearchDelegate extends SliverPersistentHeaderDelegate {
+  final TextEditingController searchController;
+  final List<String> categories;
+  final String selectedCategory;
+  final void Function(String) onSelected;
+  final double padding;
+
+  // 12 top padding + 56 TextField + 52 chips row
+  static const double _height = 120;
+
+  const _StickySearchDelegate({
+    required this.searchController,
+    required this.categories,
+    required this.selectedCategory,
+    required this.onSelected,
+    required this.padding,
+  });
+
+  @override
+  double get minExtent => _height;
+
+  @override
+  double get maxExtent => _height;
+
+  @override
+  Widget build(
+      BuildContext context, double shrinkOffset, bool overlapsContent) {
+    return ColoredBox(
+      color: AppColors.background,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(padding, 12, padding, 0),
+            child: ValueListenableBuilder<TextEditingValue>(
+              valueListenable: searchController,
+              builder: (context, value, _) => TextField(
+                controller: searchController,
+                decoration: InputDecoration(
+                  hintText: AppStrings.searchProducts,
+                  prefixIcon: const Icon(Icons.search, size: 20),
+                  suffixIcon: value.text.isNotEmpty
+                      ? IconButton(
+                          icon: const Icon(Icons.clear, size: 18),
+                          onPressed: searchController.clear,
+                        )
+                      : null,
+                ),
+              ),
+            ),
+          ),
+          SizedBox(
+            height: 52,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: EdgeInsets.fromLTRB(padding, 12, padding, 4),
+              itemCount: categories.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              itemBuilder: (context, index) {
+                final cat = categories[index];
+                final selected = cat == selectedCategory;
+                return ChoiceChip(
+                  label: Text(cat),
+                  selected: selected,
+                  onSelected: (_) => onSelected(cat),
+                  showCheckmark: false,
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildGrid(BuildContext context, ProductsLoaded state, double padding, bool isDesktop) {
-    final columns = ResponsiveUtil.productGridColumns(context);
-    return GridView.builder(
-      padding: EdgeInsets.fromLTRB(padding, 8, padding, 100),
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: columns,
-        childAspectRatio: 0.65,
-        crossAxisSpacing: 12,
-        mainAxisSpacing: 12,
-      ),
-      itemCount: state.filteredProducts.length,
-      itemBuilder: (context, index) {
-        final product = state.filteredProducts[index];
-        return ProductCard(
-          product: product,
-          onAddToCart: product.inStock
-              ? () {
-                  context.read<CartBloc>().add(AddToCart(product: product));
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('${product.name} added to cart'),
-                      duration: const Duration(seconds: 2),
-                    ),
-                  );
-                }
-              : null,
-        );
-      },
-    );
-  }
+  @override
+  bool shouldRebuild(_StickySearchDelegate old) =>
+      old.selectedCategory != selectedCategory ||
+      old.categories != categories ||
+      old.padding != padding;
 }

@@ -6,6 +6,7 @@ import '../../features/app/presentation/pages/app_shell.dart';
 import '../../features/app/presentation/pages/splash_page.dart';
 import '../../features/auth/presentation/bloc/auth_bloc.dart';
 import '../../features/auth/presentation/bloc/auth_state.dart';
+import '../../features/auth/domain/entities/user_entity.dart';
 import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
 import '../../features/cart/presentation/pages/cart_page.dart';
@@ -14,6 +15,7 @@ import '../../features/orders/presentation/pages/orders_page.dart';
 import '../../features/products/presentation/pages/home_page.dart';
 import '../../features/products/presentation/bloc/products_bloc.dart';
 import '../../features/products/presentation/pages/product_detail_page.dart';
+import '../../features/profile/presentation/pages/edit_profile_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
 
 class AppRouter {
@@ -27,11 +29,12 @@ class AppRouter {
             state.matchedLocation == '/register';
         final isOnSplash = state.matchedLocation == '/';
 
-        if (authState is AuthAuthenticated && (isOnAuth || isOnSplash)) {
+        if ((authState is AuthAuthenticated || authState is AuthGuest) &&
+            (isOnAuth || isOnSplash)) {
           return '/home';
         }
         if (authState is AuthUnauthenticated && !isOnAuth && !isOnSplash) {
-          return '/login';
+          return authState.toRegister ? '/register' : '/login';
         }
         return null;
       },
@@ -99,6 +102,17 @@ class AppRouter {
                 GoRoute(
                   path: '/profile',
                   builder: (context, state) => const ProfilePage(),
+                  routes: [
+                    GoRoute(
+                      path: 'edit',
+                      redirect: (context, state) =>
+                          state.extra == null ? '/profile' : null,
+                      builder: (context, state) {
+                        final user = state.extra as UserEntity;
+                        return EditProfilePage(user: user);
+                      },
+                    ),
+                  ],
                 ),
               ],
             ),

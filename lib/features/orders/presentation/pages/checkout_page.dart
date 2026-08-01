@@ -159,96 +159,117 @@ class _CheckoutPageState extends State<CheckoutPage> {
                               ? AppStrings.fieldRequired
                               : null,
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 20),
 
-                        // Location section header
-                        Row(
-                          children: [
-                            Text(
-                              'Delivery Location',
-                              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        // ── Delivery Location ───────────────────────────────
+                        Text(
+                          'Delivery Location',
+                          style: Theme.of(context).textTheme.titleSmall?.copyWith(
                                 color: AppColors.textSecondary,
+                                fontWeight: FontWeight.w600,
                               ),
-                            ),
-                            const Spacer(),
-                            // Pick from map button
-                            TextButton.icon(
-                              onPressed: _openLocationPicker,
-                              icon: const Icon(Icons.map_outlined, size: 16),
-                              label: Text(
-                                _locationPickedFromMap ? 'Change on Map' : 'Pick on Map',
-                                style: const TextStyle(fontSize: 13),
-                              ),
-                              style: TextButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                minimumSize: Size.zero,
-                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              ),
-                            ),
-                          ],
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 12),
 
-                        // Map preview banner (shown when location was picked from map)
-                        if (_locationPickedFromMap) ...[
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                            decoration: BoxDecoration(
-                              color: AppColors.primary.withValues(alpha: 0.08),
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(
-                                color: AppColors.primary.withValues(alpha: 0.3),
-                              ),
+                        // Option 1 — Pick from map
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            onPressed: _openLocationPicker,
+                            icon: const Icon(Icons.map_outlined),
+                            label: Text(
+                              _locationPickedFromMap
+                                  ? 'Change Location on Map'
+                                  : 'Pick Location on Map',
                             ),
-                            child: Row(
-                              children: [
-                                const Icon(Icons.location_on, color: AppColors.primary, size: 16),
-                                const SizedBox(width: 6),
-                                Text(
-                                  'Location selected from map',
-                                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                    color: AppColors.primary,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                                const Spacer(),
-                                GestureDetector(
-                                  onTap: () {
-                                    setState(() {
-                                      _locationPickedFromMap = false;
-                                      _addressController.clear();
-                                    });
-                                  },
-                                  child: const Icon(Icons.close, size: 14, color: AppColors.primary),
-                                ),
-                              ],
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              side: BorderSide(
+                                color: _locationPickedFromMap
+                                    ? AppColors.primary
+                                    : AppColors.border,
+                                width: _locationPickedFromMap ? 1.5 : 1,
+                              ),
+                              foregroundColor: _locationPickedFromMap
+                                  ? AppColors.primary
+                                  : AppColors.textSecondary,
                             ),
                           ),
+                        ),
+
+                        // Map selected badge
+                        if (_locationPickedFromMap) ...[
                           const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              const Icon(Icons.check_circle,
+                                  color: AppColors.primary, size: 14),
+                              const SizedBox(width: 6),
+                              Text(
+                                'Location pinned from map',
+                                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                      color: AppColors.primary,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                              ),
+                              const Spacer(),
+                              GestureDetector(
+                                onTap: () => setState(() {
+                                  _locationPickedFromMap = false;
+                                  _addressController.clear();
+                                }),
+                                child: Text(
+                                  'Clear',
+                                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                        color: AppColors.error,
+                                      ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ],
 
-                        // Editable address field
+                        const SizedBox(height: 16),
+
+                        // OR divider
+                        Row(
+                          children: [
+                            const Expanded(child: Divider()),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 12),
+                              child: Text(
+                                'OR type it manually',
+                                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                      color: AppColors.textHint,
+                                    ),
+                              ),
+                            ),
+                            const Expanded(child: Divider()),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+
+                        // Option 2 — Type address
                         TextFormField(
                           controller: _addressController,
                           maxLines: 3,
                           decoration: InputDecoration(
                             labelText: 'Full Address',
                             hintText: 'Street, building, floor, apartment...',
+                            alignLabelWithHint: true,
                             prefixIcon: const Padding(
                               padding: EdgeInsets.only(bottom: 40),
-                              child: Icon(Icons.location_on_outlined, size: 20),
+                              child: Icon(Icons.edit_location_alt_outlined, size: 20),
                             ),
                             suffixIcon: _addressController.text.isNotEmpty
                                 ? Padding(
                                     padding: const EdgeInsets.only(bottom: 40),
                                     child: IconButton(
                                       icon: const Icon(Icons.clear, size: 16),
-                                      onPressed: () {
-                                        setState(() {
-                                          _addressController.clear();
-                                          _locationPickedFromMap = false;
-                                        });
-                                      },
+                                      onPressed: () => setState(() {
+                                        _addressController.clear();
+                                        _locationPickedFromMap = false;
+                                      }),
                                     ),
                                   )
                                 : null,

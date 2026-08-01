@@ -60,6 +60,9 @@ class ProfilePage extends StatelessWidget {
       ),
       body: BlocBuilder<AuthBloc, AuthState>(
         builder: (context, state) {
+          if (state is AuthGuest) {
+            return _buildGuestView(context);
+          }
           if (state is! AuthAuthenticated) {
             return const Center(child: CircularProgressIndicator());
           }
@@ -72,7 +75,22 @@ class ProfilePage extends StatelessWidget {
               children: [
                 _buildAvatarSection(context, user.name, user.email),
                 const SizedBox(height: 24),
-                Text(AppStrings.accountInfo, style: textTheme.titleMedium),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(AppStrings.accountInfo, style: textTheme.titleMedium),
+                    TextButton.icon(
+                      onPressed: () => context.push('/profile/edit', extra: user),
+                      icon: const Icon(Icons.edit_outlined, size: 16),
+                      label: const Text('Edit'),
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 12),
                 _buildInfoCard(context, [
                   _InfoRow(icon: Icons.person_outline, label: 'Name', value: user.name),
@@ -115,6 +133,57 @@ class ProfilePage extends StatelessWidget {
             ),
           );
         },
+      ),
+    );
+  }
+
+  Widget _buildGuestView(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 88,
+              height: 88,
+              decoration: BoxDecoration(
+                color: AppColors.surfaceVariant,
+                shape: BoxShape.circle,
+                border: Border.all(color: AppColors.divider, width: 2),
+              ),
+              child: const Icon(Icons.person_outline, size: 44, color: AppColors.textHint),
+            ),
+            const SizedBox(height: 20),
+            Text(
+              'You\'re browsing as a guest',
+              style: Theme.of(context).textTheme.titleLarge,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Sign in to manage your profile, track orders, and enjoy the full Perfuma experience.',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: AppColors.textSecondary,
+                    height: 1.6,
+                  ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 32),
+            ElevatedButton.icon(
+              onPressed: () =>
+                  context.read<AuthBloc>().add(const AuthReturnToSignIn()),
+              icon: const Icon(Icons.login),
+              label: const Text('SIGN IN'),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton(
+              onPressed: () =>
+                  context.read<AuthBloc>().add(const AuthReturnToRegister()),
+              child: const Text('CREATE ACCOUNT'),
+            ),
+          ],
+        ),
       ),
     );
   }
