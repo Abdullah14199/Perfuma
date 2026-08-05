@@ -681,143 +681,103 @@ class _CheckoutPageState extends State<CheckoutPage> {
   }
 
   void _showSuccessDialog(BuildContext context, String orderId) {
-    bool whatsappSent = false;
-
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => PopScope(
-          canPop: false,
-          onPopInvokedWithResult: (didPop, _) {
-            if (!whatsappSent) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Please send the WhatsApp message to complete your order.'),
+      builder: (ctx) => PopScope(
+        canPop: false,
+        child: AlertDialog(
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 72,
+                height: 72,
+                decoration: const BoxDecoration(
+                  gradient: AppColors.goldGradient,
+                  shape: BoxShape.circle,
                 ),
-              );
-            }
-          },
-          child: AlertDialog(
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 72,
-                  height: 72,
-                  decoration: const BoxDecoration(
-                    gradient: AppColors.goldGradient,
-                    shape: BoxShape.circle,
-                  ),
-                  child:
-                      const Icon(Icons.check, color: AppColors.white, size: 36),
-                ),
-                const SizedBox(height: 20),
-                Text(
-                  AppStrings.orderPlaced,
-                  style: Theme.of(context).textTheme.headlineSmall,
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  AppStrings.orderPlacedDesc,
-                  style: Theme.of(context).textTheme.bodyMedium,
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 16),
+                child:
+                    const Icon(Icons.check, color: AppColors.white, size: 36),
+              ),
+              const SizedBox(height: 20),
+              Text(
+                AppStrings.orderPlaced,
+                style: Theme.of(context).textTheme.headlineSmall,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                AppStrings.orderPlacedDesc,
+                style: Theme.of(context).textTheme.bodyMedium,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 16),
 
-                // Cancellation policy note
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppColors.warning.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                        color: AppColors.warning.withValues(alpha: 0.35)),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Icon(Icons.info_outline,
-                          color: AppColors.warning, size: 16),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Orders cannot be cancelled once confirmed by our team.',
-                          style:
-                              Theme.of(context).textTheme.bodySmall?.copyWith(
-                                    color: AppColors.warning,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                        ),
+              // Cancellation policy note
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.warning.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                      color: AppColors.warning.withValues(alpha: 0.35)),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(Icons.info_outline,
+                        color: AppColors.warning, size: 16),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Orders cannot be cancelled once confirmed by our team.',
+                        style:
+                            Theme.of(context).textTheme.bodySmall?.copyWith(
+                                  color: AppColors.warning,
+                                  fontWeight: FontWeight.w500,
+                                ),
                       ),
-                    ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // WhatsApp button — tapping it opens WhatsApp then navigates to orders
+              SizedBox(
+                width: double.infinity,
+                child: Semantics(
+                  identifier: 'whatsapp_btn',
+                  button: true,
+                  child: ElevatedButton.icon(
+                    onPressed: () async {
+                      await _sendWhatsAppNotification(orderId);
+                      if (!context.mounted) return;
+                      // Navigate to orders while WhatsApp is open.
+                      // If the user presses Back from WhatsApp they land on /orders
+                      // rather than the splash screen.
+                      context.read<OrdersBloc>().add(const ResetOrderState());
+                      Navigator.pop(ctx);
+                      context.go('/orders');
+                    },
+                    icon: const Icon(Icons.send, size: 18),
+                    label: const Text('Confirm via WhatsApp'),
                   ),
                 ),
-                const SizedBox(height: 16),
-
-                // WhatsApp button — required to proceed
-                SizedBox(
-                  width: double.infinity,
-                  child: Semantics(
-                    identifier: 'whatsapp_btn',
-                    button: true,
-                    child: ElevatedButton.icon(
-                    onPressed: whatsappSent
-                        ? null
-                        : () async {
-                            await _sendWhatsAppNotification(orderId);
-                            setDialogState(() => whatsappSent = true);
-                          },
-                    icon: Icon(
-                      whatsappSent ? Icons.check_circle : Icons.send,
-                      size: 18,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Tap to send your order details to us via WhatsApp.',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: AppColors.textHint,
+                      fontSize: 11,
                     ),
-                    label: Text(
-                      whatsappSent ? 'Message Sent' : 'Confirm via WhatsApp',
-                    ),
-                    ),
-                  ),
-                ),
-
-                if (!whatsappSent) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    'You must send the WhatsApp message to continue.',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: AppColors.textHint,
-                          fontSize: 11,
-                        ),
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-
-                const SizedBox(height: 8),
-
-                // Continue — only enabled after WhatsApp sent
-                SizedBox(
-                  width: double.infinity,
-                  child: Semantics(
-                    identifier: 'continue_shopping_btn',
-                    button: true,
-                    child: TextButton(
-                    onPressed: whatsappSent
-                        ? () {
-                            context
-                                .read<OrdersBloc>()
-                                .add(const ResetOrderState());
-                            Navigator.pop(ctx);
-                            context.go('/home');
-                          }
-                        : null,
-                    child: Text(AppStrings.continueShopping.toUpperCase()),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+                textAlign: TextAlign.center,
+              ),
+            ],
           ),
         ),
       ),
@@ -864,7 +824,7 @@ Payment: Cash on Delivery
     ];
     for (final uri in uris) {
       try {
-        final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+        final launched = await launchUrl(uri, mode: LaunchMode.externalNonBrowserApplication);
         if (launched) return;
       } catch (_) {}
     }

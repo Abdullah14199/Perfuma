@@ -1,25 +1,3 @@
-# ══════════════════════════════════════════════════════════════════════════════
-#  Perfuma – Full E2E Test Flow
-#  Covers: Register → Home filters → Product detail → Cart → Checkout →
-#          WhatsApp confirm → Orders (cancel) → Profile (logout)
-#
-#  Prerequisites
-#  ─────────────
-#  1. Install Maestro CLI:  curl -Ls "https://get.maestro.mobile.dev" | bash
-#  2. Connect Android device or start emulator
-#  3. Install the debug APK:  flutter install
-#  4. Run this test:  maestro test .maestro/perfuma_e2e.yaml
-#
-#  Notes
-#  ─────
-#  • Registration uses a fixed e-mail. To re-run cleanly, either delete the
-#    test account in Firebase Console or change the e-mail below.
-#  • "Confirm via WhatsApp" launches an external URL. Maestro presses Back
-#    to return to the app; the dialog then unlocks "CONTINUE SHOPPING".
-#  • All interactive elements are tagged with Semantics(identifier:) in the
-#    Flutter source so Maestro uses stable id: selectors, not fragile text.
-# ══════════════════════════════════════════════════════════════════════════════
-
 appId: com.perfuma.perfuma
 ---
 
@@ -187,7 +165,11 @@ appId: com.perfuma.perfuma
 - waitForAnimationToEnd
 
 # ─────────────────────────────────────────────────────────────────────────────
-#  9.  SUCCESS DIALOG – CONFIRM VIA WHATSAPP → BACK → CONTINUE SHOPPING
+#  9.  SUCCESS DIALOG – CONFIRM VIA WHATSAPP
+#      Tapping the WhatsApp button opens WhatsApp and the app AUTOMATICALLY
+#      navigates to /orders in the background (no Back press needed).
+#      launchApp brings Perfuma back to the foreground whether the process
+#      survived (resumes at /orders) or was killed (restarts at splash/home).
 # ─────────────────────────────────────────────────────────────────────────────
 - assertVisible:
     text: "Order Placed!"
@@ -195,18 +177,17 @@ appId: com.perfuma.perfuma
 - tapOn:
     id: "whatsapp_btn"
 - waitForAnimationToEnd
-
-- pressKey: Back
 - waitForAnimationToEnd
 
-- tapOn:
-    id: "continue_shopping_btn"
+# Resume Perfuma (WhatsApp is now in foreground)
+- launchApp
 - waitForAnimationToEnd
-- hideKeyboard
 - waitForAnimationToEnd
 
 # ─────────────────────────────────────────────────────────────────────────────
 #  10. ORDERS – VIEW & CANCEL THE FRESHLY PLACED ORDER
+#      Whether Perfuma survived (already on /orders) or restarted (on /home),
+#      tapping nav_orders_tab always lands us on My Orders.
 # ─────────────────────────────────────────────────────────────────────────────
 - tapOn:
       id: "nav_orders_tab"
