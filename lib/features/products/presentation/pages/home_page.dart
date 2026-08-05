@@ -32,7 +32,9 @@ class _HomePageState extends State<HomePage> {
     AppStrings.citrus,
     AppStrings.aquatic,
   ];
+  final List<String> _genders = ['All', 'Women', 'Men', 'Unisex'];
   String _selectedCategory = AppStrings.all;
+  String _selectedGender = 'All';
 
   @override
   void initState() {
@@ -60,6 +62,13 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  void _onGenderSelected(String gender) {
+    setState(() => _selectedGender = gender);
+    context.read<ProductsBloc>().add(
+      FilterByGender(gender: gender == 'All' ? null : gender),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final padding = ResponsiveUtil.horizontalPadding(context);
@@ -82,7 +91,7 @@ class _HomePageState extends State<HomePage> {
                   ),
                 ),
 
-                // Search bar + categories — always visible
+                // Search bar + gender + categories — always visible
                 SliverPersistentHeader(
                   pinned: true,
                   delegate: _StickySearchDelegate(
@@ -90,6 +99,9 @@ class _HomePageState extends State<HomePage> {
                     categories: _categories,
                     selectedCategory: _selectedCategory,
                     onSelected: _onCategorySelected,
+                    genders: _genders,
+                    selectedGender: _selectedGender,
+                    onGenderSelected: _onGenderSelected,
                     padding: padding,
                   ),
                 ),
@@ -199,16 +211,22 @@ class _StickySearchDelegate extends SliverPersistentHeaderDelegate {
   final List<String> categories;
   final String selectedCategory;
   final void Function(String) onSelected;
+  final List<String> genders;
+  final String selectedGender;
+  final void Function(String) onGenderSelected;
   final double padding;
 
-  // 12 top padding + 56 TextField + 52 chips row
-  static const double _height = 120;
+  // 12 top-pad + 56 TextField + 44 gender row + 52 category row
+  static const double _height = 164;
 
   const _StickySearchDelegate({
     required this.searchController,
     required this.categories,
     required this.selectedCategory,
     required this.onSelected,
+    required this.genders,
+    required this.selectedGender,
+    required this.onGenderSelected,
     required this.padding,
   });
 
@@ -218,6 +236,19 @@ class _StickySearchDelegate extends SliverPersistentHeaderDelegate {
   @override
   double get maxExtent => _height;
 
+  static IconData _genderIcon(String gender) {
+    switch (gender) {
+      case 'Women':
+        return Icons.female;
+      case 'Men':
+        return Icons.male;
+      case 'Unisex':
+        return Icons.people_outline;
+      default:
+        return Icons.all_inclusive;
+    }
+  }
+
   @override
   Widget build(
       BuildContext context, double shrinkOffset, bool overlapsContent) {
@@ -226,6 +257,7 @@ class _StickySearchDelegate extends SliverPersistentHeaderDelegate {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          // Search bar
           Padding(
             padding: EdgeInsets.fromLTRB(padding, 12, padding, 0),
             child: ValueListenableBuilder<TextEditingValue>(
@@ -245,6 +277,34 @@ class _StickySearchDelegate extends SliverPersistentHeaderDelegate {
               ),
             ),
           ),
+          // Gender filter row
+          SizedBox(
+            height: 44,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: EdgeInsets.fromLTRB(padding, 8, padding, 4),
+              itemCount: genders.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              itemBuilder: (context, index) {
+                final g = genders[index];
+                final selected = g == selectedGender;
+                return ChoiceChip(
+                  avatar: Icon(
+                    _genderIcon(g),
+                    size: 14,
+                    color: selected
+                        ? AppColors.white
+                        : AppColors.textSecondary,
+                  ),
+                  label: Text(g),
+                  selected: selected,
+                  onSelected: (_) => onGenderSelected(g),
+                  showCheckmark: false,
+                );
+              },
+            ),
+          ),
+          // Category filter row
           SizedBox(
             height: 52,
             child: ListView.separated(
@@ -272,6 +332,8 @@ class _StickySearchDelegate extends SliverPersistentHeaderDelegate {
   @override
   bool shouldRebuild(_StickySearchDelegate old) =>
       old.selectedCategory != selectedCategory ||
+      old.selectedGender != selectedGender ||
       old.categories != categories ||
+      old.genders != genders ||
       old.padding != padding;
 }

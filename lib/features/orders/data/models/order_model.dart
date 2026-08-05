@@ -42,6 +42,9 @@ class OrderModel extends OrderEntity {
     required super.customerName,
     required super.customerPhone,
     required super.createdAt,
+    super.promoCode,
+    super.discountPercentage,
+    super.deliveryFee,
   });
 
   factory OrderModel.fromMap(Map<String, dynamic> map, String docId) {
@@ -67,6 +70,9 @@ class OrderModel extends OrderEntity {
       customerName: map['customerName'] as String? ?? '',
       customerPhone: map['customerPhone'] as String? ?? '',
       createdAt: createdAt,
+      promoCode: map['promoCode'] as String?,
+      discountPercentage: (map['discountPercentage'] as num?)?.toInt() ?? 0,
+      deliveryFee: (map['deliveryFee'] as num?)?.toDouble() ?? 0.0,
     );
   }
 
@@ -81,6 +87,10 @@ class OrderModel extends OrderEntity {
         'quantity': i.quantity,
       }).toList(),
       'totalAmount': totalAmount,
+      'discountPercentage': discountPercentage,
+      if (promoCode != null) 'promoCode': promoCode,
+      'deliveryFee': deliveryFee,
+      'finalAmount': finalAmount,
       'status': status.name,
       'deliveryAddress': deliveryAddress,
       'customerName': customerName,

@@ -31,7 +31,9 @@ class _OrdersPageState extends State<OrdersPage> {
   }
 
   void _loadOrders() {
-    final authState = context.read<AuthBloc>().state;
+    final authState = context
+        .read<AuthBloc>()
+        .state;
     if (authState is AuthAuthenticated) {
       context.read<OrdersBloc>().add(LoadOrders(userId: authState.user.uid));
     }
@@ -39,7 +41,10 @@ class _OrdersPageState extends State<OrdersPage> {
 
   Future<void> _refreshOrders() async {
     final completer = Completer<void>();
-    final sub = context.read<OrdersBloc>().stream.listen((state) {
+    final sub = context
+        .read<OrdersBloc>()
+        .stream
+        .listen((state) {
       if ((state is OrdersLoaded || state is OrdersError) &&
           !completer.isCompleted) {
         completer.complete();
@@ -84,13 +89,20 @@ class _OrdersPageState extends State<OrdersPage> {
             const SizedBox(height: 20),
             Text(
               'Sign in to see your orders',
-              style: Theme.of(context).textTheme.titleLarge,
+              style: Theme
+                  .of(context)
+                  .textTheme
+                  .titleLarge,
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
             Text(
               'Track your purchases and order history after signing in.',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              style: Theme
+                  .of(context)
+                  .textTheme
+                  .bodyMedium
+                  ?.copyWith(
                 color: AppColors.textSecondary,
                 height: 1.6,
               ),
@@ -135,13 +147,15 @@ class _OrdersPageState extends State<OrdersPage> {
             return RefreshIndicator(
               onRefresh: _refreshOrders,
               color: AppColors.primary,
-              child: const CustomScrollView(
+              child: CustomScrollView(
                 slivers: [
                   SliverFillRemaining(
                     child: EmptyStateWidget(
                       icon: Icons.receipt_long_outlined,
                       title: AppStrings.noOrders,
                       subtitle: AppStrings.noOrdersSub,
+                      actionLabel: 'Refresh',
+                      onAction: _refreshOrders,
                     ),
                   ),
                 ],
@@ -162,10 +176,12 @@ class _OrdersPageState extends State<OrdersPage> {
         } else if (state is OrdersError) {
           return ErrorStateWidget(message: state.message, onRetry: _loadOrders);
         }
-        return const EmptyStateWidget(
+        return EmptyStateWidget(
           icon: Icons.receipt_long_outlined,
           title: AppStrings.noOrders,
           subtitle: AppStrings.noOrdersSub,
+          actionLabel: "Retry",
+          onAction: _loadOrders,
         );
       },
     );

@@ -73,6 +73,7 @@ class _LoginPageState extends State<LoginPage> {
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
                       prefixIcon: Icons.email_outlined,
+                      semanticIdentifier: 'login_email_field',
                       validator: (v) {
                         if (v == null || v.isEmpty) return AppStrings.fieldRequired;
                         if (!v.contains('@')) return AppStrings.invalidEmail;
@@ -85,6 +86,7 @@ class _LoginPageState extends State<LoginPage> {
                       controller: _passwordController,
                       isPassword: true,
                       prefixIcon: Icons.lock_outline,
+                      semanticIdentifier: 'login_password_field',
                       validator: (v) {
                         if (v == null || v.isEmpty) return AppStrings.fieldRequired;
                         if (v.length < 6) return AppStrings.weakPassword;
@@ -95,7 +97,10 @@ class _LoginPageState extends State<LoginPage> {
                     BlocBuilder<AuthBloc, AuthState>(
                       builder: (context, state) {
                         final isLoading = state is AuthLoading;
-                        return ElevatedButton(
+                        return Semantics(
+                          identifier: 'sign_in_btn',
+                          button: true,
+                          child: ElevatedButton(
                           onPressed: isLoading ? null : _submit,
                           child: isLoading
                               ? const SizedBox(
@@ -107,6 +112,7 @@ class _LoginPageState extends State<LoginPage> {
                                   ),
                                 )
                               : Text(AppStrings.signIn.toUpperCase()),
+                          ),
                         );
                       },
                     ),

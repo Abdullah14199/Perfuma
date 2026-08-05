@@ -119,13 +119,17 @@ class ProfilePage extends StatelessWidget {
                 const SizedBox(height: 12),
                 _buildContactCard(context),
                 const SizedBox(height: 32),
-                OutlinedButton.icon(
+                Semantics(
+                  identifier: 'logout_btn',
+                  button: true,
+                  child: OutlinedButton.icon(
                   onPressed: () => _showLogoutDialog(context),
                   icon: const Icon(Icons.logout),
                   label: Text(AppStrings.logout.toUpperCase()),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.error,
                     side: const BorderSide(color: AppColors.error),
+                  ),
                   ),
                 ),
                 const SizedBox(height: 32),
@@ -443,13 +447,17 @@ class ProfilePage extends StatelessWidget {
             onPressed: () => Navigator.pop(ctx),
             child: const Text('Cancel'),
           ),
-          TextButton(
+          Semantics(
+            identifier: 'logout_confirm_btn',
+            button: true,
+            child: TextButton(
             onPressed: () {
               Navigator.pop(ctx);
               context.read<AuthBloc>().add(const AuthSignOutRequested());
             },
             style: TextButton.styleFrom(foregroundColor: AppColors.error),
             child: const Text(AppStrings.logout),
+            ),
           ),
         ],
       ),

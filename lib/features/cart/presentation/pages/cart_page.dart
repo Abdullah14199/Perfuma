@@ -170,11 +170,15 @@ class CartPage extends StatelessWidget {
             BlocBuilder<AuthBloc, AuthState>(
               builder: (context, authState) {
                 final isGuest = authState is AuthGuest;
-                return ElevatedButton(
+                return Semantics(
+                  identifier: 'proceed_to_checkout_btn',
+                  button: true,
+                  child: ElevatedButton(
                   onPressed: isGuest
                       ? () => _showGuestCheckoutDialog(context)
                       : () => context.push('/orders/checkout'),
                   child: Text(AppStrings.checkout.toUpperCase()),
+                  ),
                 );
               },
             ),

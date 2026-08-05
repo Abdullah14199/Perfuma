@@ -1,0 +1,269 @@
+# ══════════════════════════════════════════════════════════════════════════════
+#  Perfuma – Full E2E Test Flow
+#  Covers: Register → Home filters → Product detail → Cart → Checkout →
+#          WhatsApp confirm → Orders (cancel) → Profile (logout)
+#
+#  Prerequisites
+#  ─────────────
+#  1. Install Maestro CLI:  curl -Ls "https://get.maestro.mobile.dev" | bash
+#  2. Connect Android device or start emulator
+#  3. Install the debug APK:  flutter install
+#  4. Run this test:  maestro test .maestro/perfuma_e2e.yaml
+#
+#  Notes
+#  ─────
+#  • Registration uses a fixed e-mail. To re-run cleanly, either delete the
+#    test account in Firebase Console or change the e-mail below.
+#  • "Confirm via WhatsApp" launches an external URL. Maestro presses Back
+#    to return to the app; the dialog then unlocks "CONTINUE SHOPPING".
+#  • All interactive elements are tagged with Semantics(identifier:) in the
+#    Flutter source so Maestro uses stable id: selectors, not fragile text.
+# ══════════════════════════════════════════════════════════════════════════════
+
+appId: com.perfuma.perfuma
+---
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  0.  LAUNCH APP + wait for the animated splash to finish
+# ─────────────────────────────────────────────────────────────────────────────
+- launchApp
+- waitForAnimationToEnd
+- waitForAnimationToEnd
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  1.  REGISTRATION
+# ─────────────────────────────────────────────────────────────────────────────
+- assertVisible:
+    text: "Perfuma"
+
+- tapOn:
+    text: "Sign Up"
+- waitForAnimationToEnd
+
+- assertVisible:
+    text: "Register"
+
+- tapOn:
+    id: "reg_name_field"
+- inputText: "Perfuma Tester"
+
+- tapOn:
+    id: "reg_email_field"
+- inputText: "perfuma.tester@test.com"
+
+- tapOn:
+    id: "reg_phone_field"
+- inputText: "01099887755"
+
+- tapOn:
+    id: "reg_password_field"
+- inputText: "Test@1234"
+
+- tapOn:
+    id: "reg_confirm_field"
+- inputText: "Test@1234"
+
+- hideKeyboard
+
+- tapOn:
+    id: "sign_up_btn"
+- waitForAnimationToEnd
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  2.  HOME – GENDER FILTER  (Women)
+# ─────────────────────────────────────────────────────────────────────────────
+- assertVisible:
+    text: "Perfuma"
+
+- tapOn:
+    text: "Women"
+- waitForAnimationToEnd
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  3.  HOME – CATEGORY FILTER  (Floral)
+# ─────────────────────────────────────────────────────────────────────────────
+- tapOn:
+    text: "Floral"
+- waitForAnimationToEnd
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  4.  BROWSE PRODUCTS – scroll down through the filtered grid then open one
+#      "- scroll" with no properties is valid in all Maestro versions (DOWN).
+#      After scrolling we tap the first product_card visible on screen.
+# ─────────────────────────────────────────────────────────────────────────────
+- scroll
+- waitForAnimationToEnd
+- scroll
+- waitForAnimationToEnd
+- scroll
+- waitForAnimationToEnd
+
+# Tap the first product card currently visible on screen
+- tapOn:
+    id: "product_card"
+    index: 0
+- waitForAnimationToEnd
+- waitForAnimationToEnd
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  5.  PRODUCT DETAIL – scroll through full page then ADD TO CART
+#      ADD TO CART is pinned in the bottomNavigationBar — always visible.
+# ─────────────────────────────────────────────────────────────────────────────
+- scroll
+- waitForAnimationToEnd
+- assertVisible:
+    text: "Description"
+- scroll
+- waitForAnimationToEnd
+- scroll
+- waitForAnimationToEnd
+
+# Tap the pinned ADD TO CART button
+- tapOn:
+    id: "add_to_cart_btn"
+- waitForAnimationToEnd
+# Extra wait for the SnackBar to fully dismiss before the nav bar is tappable
+- waitForAnimationToEnd
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  6.  CART – SELECT ORIGINAL BOTTLE + INCREMENT QUANTITY
+# ─────────────────────────────────────────────────────────────────────────────
+- tapOn:
+    id: "nav_cart_tab"
+- waitForAnimationToEnd
+
+- assertVisible:
+    text: "My Cart"
+
+- tapOn:
+    id: "add_bottle_toggle"
+- waitForAnimationToEnd
+
+- tapOn:
+    text: "Increase quantity"
+- waitForAnimationToEnd
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  7.  PROCEED TO CHECKOUT
+# ─────────────────────────────────────────────────────────────────────────────
+- scrollUntilVisible:
+    element:
+      id: "proceed_to_checkout_btn"
+    direction: DOWN
+
+- tapOn:
+    id: "proceed_to_checkout_btn"
+- waitForAnimationToEnd
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  8.  CHECKOUT – FILL FORM & PLACE ORDER
+# ─────────────────────────────────────────────────────────────────────────────
+- assertVisible:
+    text: "Checkout"
+
+- tapOn:
+    id: "checkout_name_field"
+- eraseText: 50
+- inputText: "Perfuma Tester"
+
+- tapOn:
+    id: "checkout_phone_field"
+- eraseText: 50
+- inputText: "01099887766"
+
+- tapOn:
+    id: "checkout_address_field"
+- inputText: "123 Tahrir Square, Cairo"
+
+- hideKeyboard
+
+- scrollUntilVisible:
+    element:
+      id: "place_order_btn"
+    direction: DOWN
+
+- tapOn:
+    id: "place_order_btn"
+- waitForAnimationToEnd
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  9.  SUCCESS DIALOG – CONFIRM VIA WHATSAPP → BACK → CONTINUE SHOPPING
+# ─────────────────────────────────────────────────────────────────────────────
+- assertVisible:
+    text: "Order Placed!"
+
+- tapOn:
+    id: "whatsapp_btn"
+- waitForAnimationToEnd
+
+- pressKey: Back
+- waitForAnimationToEnd
+
+- tapOn:
+    id: "continue_shopping_btn"
+- waitForAnimationToEnd
+- hideKeyboard
+- waitForAnimationToEnd
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  10. ORDERS – VIEW & CANCEL THE FRESHLY PLACED ORDER
+# ─────────────────────────────────────────────────────────────────────────────
+- tapOn:
+      id: "nav_orders_tab"
+- waitForAnimationToEnd
+- waitForAnimationToEnd
+
+- assertVisible:
+      text: "My Orders"
+
+# ── Open cancel dialog ────────────────────────────────────────────────────────
+# Semantics wrapper removed from OutlinedButton — text matching now hits the
+# button's own semantic node which has the real onPressed action.
+- scrollUntilVisible:
+      element:
+          text: "^Cancel Order$"
+      direction: DOWN
+
+- tapOn:
+      text: "^Cancel Order$"
+- waitForAnimationToEnd
+
+# Assert the dismiss button — unique to the dialog, no regex special chars
+- assertVisible:
+      text: "No , Keep Order"
+# Wait for the dialog entrance animation to fully settle before tapping
+- waitForAnimationToEnd
+
+# ── Confirm cancellation ──────────────────────────────────────────────────────
+- tapOn:
+      text: "Yes , Cancel Order"
+- waitForAnimationToEnd
+
+
+# ── Logout ────────────────────────────────────────────────────────────────────
+- tapOn:
+      id: "nav_profile_tab"
+- waitForAnimationToEnd
+
+- assertVisible:
+      text: "My Profile"
+
+- scrollUntilVisible:
+      element:
+          id: "logout_btn"
+      direction: DOWN
+
+- tapOn:
+      id: "logout_btn"
+- waitForAnimationToEnd
+
+- assertVisible:
+      text: "Are you sure you want to logout?"
+
+# "Logout" appears as both the dialog title and button — anchor to avoid title
+- tapOn:
+      text: "^Logout$"
+- waitForAnimationToEnd
+
+- assertVisible:
+      text: "Login"

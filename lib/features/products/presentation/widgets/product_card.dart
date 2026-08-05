@@ -17,7 +17,10 @@ class ProductCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    return GestureDetector(
+    return Semantics(
+      identifier: 'product_card',
+      button: true,
+      child: GestureDetector(
       onTap: () => context.push('/home/product/${product.id}'),
       child: Container(
         decoration: BoxDecoration(
@@ -113,6 +116,7 @@ class ProductCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }

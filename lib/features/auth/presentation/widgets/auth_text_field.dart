@@ -8,6 +8,7 @@ class AuthTextField extends StatefulWidget {
   final TextInputType keyboardType;
   final String? Function(String?)? validator;
   final IconData? prefixIcon;
+  final String? semanticIdentifier;
 
   const AuthTextField({
     super.key,
@@ -18,6 +19,7 @@ class AuthTextField extends StatefulWidget {
     this.keyboardType = TextInputType.text,
     this.validator,
     this.prefixIcon,
+    this.semanticIdentifier,
   });
 
   @override
@@ -29,7 +31,10 @@ class _AuthTextFieldState extends State<AuthTextField> {
 
   @override
   Widget build(BuildContext context) {
-    return TextFormField(
+    return Semantics(
+      identifier: widget.semanticIdentifier,
+      textField: true,
+      child: TextFormField(
       controller: widget.controller,
       obscureText: widget.isPassword && _obscure,
       keyboardType: widget.keyboardType,
@@ -50,6 +55,7 @@ class _AuthTextFieldState extends State<AuthTextField> {
               )
             : null,
       ),
+    ),
     );
   }
 }

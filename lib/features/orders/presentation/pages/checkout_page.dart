@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -5,6 +6,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/utils/responsive_util.dart';
+import '../../../../core/utils/delivery_util.dart';
+import '../../../../injection_container.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
 import '../../../cart/presentation/bloc/cart_bloc.dart';
@@ -30,8 +33,15 @@ class _CheckoutPageState extends State<CheckoutPage> {
   final _nameController = TextEditingController();
   final _phoneController = TextEditingController();
   final _addressController = TextEditingController();
+  final _promoController = TextEditingController();
 
   bool _locationPickedFromMap = false;
+
+  // Promo code state
+  String? _appliedPromoCode;
+  int _discountPercentage = 0;
+  bool _isCheckingPromo = false;
+  String? _promoError;
 
   // Snapshot captured at place-order time so the success dialog can use it.
   OrderEntity? _lastOrder;
@@ -54,6 +64,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
     _nameController.dispose();
     _phoneController.dispose();
     _addressController.dispose();
+    _promoController.dispose();
     super.dispose();
   }
 
@@ -65,6 +76,60 @@ class _CheckoutPageState extends State<CheckoutPage> {
       setState(() {
         _addressController.text = result.address as String;
         _locationPickedFromMap = true;
+      });
+    }
+  }
+
+  Future<void> _applyPromoCode() async {
+    final code = _promoController.text.trim().toUpperCase();
+    if (code.isEmpty) return;
+
+    setState(() {
+      _isCheckingPromo = true;
+      _promoError = null;
+      _appliedPromoCode = null;
+      _discountPercentage = 0;
+    });
+
+    try {
+      final snapshot = await sl<FirebaseFirestore>()
+          .collection('promoCodes')
+          .where('code', isEqualTo: code)
+          .limit(1)
+          .get();
+
+      if (!mounted) return;
+
+      if (snapshot.docs.isEmpty) {
+        setState(() {
+          _isCheckingPromo = false;
+          _promoError = 'Invalid promo code';
+        });
+        return;
+      }
+
+      final data = snapshot.docs.first.data();
+      final isActive = data['isActive'] as bool? ?? false;
+
+      if (!isActive) {
+        setState(() {
+          _isCheckingPromo = false;
+          _promoError = 'This promo code has expired';
+        });
+        return;
+      }
+
+      final percentage = (data['percentage'] as num?)?.toInt() ?? 0;
+      setState(() {
+        _isCheckingPromo = false;
+        _appliedPromoCode = code;
+        _discountPercentage = percentage;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isCheckingPromo = false;
+        _promoError = 'Could not verify code. Try again.';
       });
     }
   }
@@ -85,16 +150,20 @@ class _CheckoutPageState extends State<CheckoutPage> {
       quantity: item.quantity,
     )).toList();
 
+    final address = _addressController.text.trim();
     final order = OrderEntity(
       id: '',
       userId: authState.user.uid,
       items: orderItems,
       totalAmount: cartState.totalAmount,
       status: OrderStatus.pending,
-      deliveryAddress: _addressController.text.trim(),
+      deliveryAddress: address,
       customerName: _nameController.text.trim(),
       customerPhone: _phoneController.text.trim(),
       createdAt: DateTime.now(),
+      promoCode: _appliedPromoCode,
+      discountPercentage: _discountPercentage,
+      deliveryFee: DeliveryUtil.feeFor(address),
     );
 
     _lastOrder = order;
@@ -121,11 +190,13 @@ class _CheckoutPageState extends State<CheckoutPage> {
         appBar: AppBar(title: const Text(AppStrings.checkoutTitle)),
         body: SingleChildScrollView(
           padding: EdgeInsets.all(padding),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                 _buildSection(
                   context,
                   title: AppStrings.deliveryInfo,
@@ -135,7 +206,10 @@ class _CheckoutPageState extends State<CheckoutPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         // Name
-                        TextFormField(
+                        Semantics(
+                          identifier: 'checkout_name_field',
+                          textField: true,
+                          child: TextFormField(
                           controller: _nameController,
                           decoration: const InputDecoration(
                             labelText: AppStrings.fullName,
@@ -144,11 +218,15 @@ class _CheckoutPageState extends State<CheckoutPage> {
                           validator: (v) => (v == null || v.isEmpty)
                               ? AppStrings.fieldRequired
                               : null,
+                          ),
                         ),
                         const SizedBox(height: 12),
 
                         // Phone
-                        TextFormField(
+                        Semantics(
+                          identifier: 'checkout_phone_field',
+                          textField: true,
+                          child: TextFormField(
                           controller: _phoneController,
                           keyboardType: TextInputType.phone,
                           decoration: const InputDecoration(
@@ -158,6 +236,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                           validator: (v) => (v == null || v.isEmpty)
                               ? AppStrings.fieldRequired
                               : null,
+                          ),
                         ),
                         const SizedBox(height: 20),
 
@@ -250,7 +329,10 @@ class _CheckoutPageState extends State<CheckoutPage> {
                         const SizedBox(height: 16),
 
                         // Option 2 — Type address
-                        TextFormField(
+                        Semantics(
+                          identifier: 'checkout_address_field',
+                          textField: true,
+                          child: TextFormField(
                           controller: _addressController,
                           maxLines: 3,
                           decoration: InputDecoration(
@@ -280,6 +362,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                           validator: (v) => (v == null || v.trim().isEmpty)
                               ? AppStrings.fieldRequired
                               : null,
+                          ),
                         ),
                       ],
                     ),
@@ -327,13 +410,18 @@ class _CheckoutPageState extends State<CheckoutPage> {
                 ),
 
                 const SizedBox(height: 16),
+                _buildPromoSection(context),
+                const SizedBox(height: 16),
                 _buildOrderSummarySection(context),
                 const SizedBox(height: 24),
 
                 BlocBuilder<OrdersBloc, OrdersState>(
                   builder: (context, state) {
                     final isLoading = state is OrderPlacing;
-                    return ElevatedButton(
+                    return Semantics(
+                      identifier: 'place_order_btn',
+                      button: true,
+                      child: ElevatedButton(
                       onPressed: isLoading ? null : _placeOrder,
                       child: isLoading
                           ? const SizedBox(
@@ -345,12 +433,14 @@ class _CheckoutPageState extends State<CheckoutPage> {
                               ),
                             )
                           : Text(AppStrings.placeOrder.toUpperCase()),
+                      ),
                     );
                   },
                 ),
                 const SizedBox(height: 32),
               ],
             ),
+          ),
           ),
         ),
       ),
@@ -369,9 +459,113 @@ class _CheckoutPageState extends State<CheckoutPage> {
     );
   }
 
+  Widget _buildPromoSection(BuildContext context) {
+    return _buildSection(
+      context,
+      title: 'Promo Code',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _promoController,
+                  textCapitalization: TextCapitalization.characters,
+                  decoration: InputDecoration(
+                    hintText: 'Enter promo code',
+                    prefixIcon: const Icon(Icons.local_offer_outlined, size: 20),
+                    suffixIcon: _appliedPromoCode != null
+                        ? const Icon(Icons.check_circle,
+                            color: AppColors.success, size: 20)
+                        : null,
+                    errorText: _promoError,
+                  ),
+                  onChanged: (_) {
+                    if (_appliedPromoCode != null || _promoError != null) {
+                      setState(() {
+                        _appliedPromoCode = null;
+                        _discountPercentage = 0;
+                        _promoError = null;
+                      });
+                    }
+                  },
+                ),
+              ),
+              const SizedBox(width: 12),
+              ElevatedButton(
+                onPressed: _isCheckingPromo ? null : _applyPromoCode,
+                style: ElevatedButton.styleFrom(
+                  minimumSize: const Size(80, 56),
+                ),
+                child: _isCheckingPromo
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2, color: AppColors.white),
+                      )
+                    : const Text('Apply'),
+              ),
+            ],
+          ),
+          if (_appliedPromoCode != null) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: AppColors.success.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: AppColors.success.withValues(alpha: 0.3)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.check_circle_outline,
+                      color: AppColors.success, size: 16),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      '$_appliedPromoCode · $_discountPercentage% discount applied!',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: AppColors.success,
+                            fontWeight: FontWeight.w600,
+                          ),
+                    ),
+                  ),
+                  GestureDetector(
+                    onTap: () => setState(() {
+                      _appliedPromoCode = null;
+                      _discountPercentage = 0;
+                      _promoController.clear();
+                    }),
+                    child: Text(
+                      'Remove',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: AppColors.error,
+                            fontWeight: FontWeight.w500,
+                          ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   Widget _buildOrderSummarySection(BuildContext context) {
     return BlocBuilder<CartBloc, CartState>(
-      builder: (context, state) {
+      builder: (context, cartState) {
+        final subtotal = cartState.totalAmount;
+        final discountAmount = subtotal * _discountPercentage / 100;
+        final address = _addressController.text.trim();
+        final fee = DeliveryUtil.feeFor(address);
+        final inCairo = address.isEmpty || DeliveryUtil.isCairo(address);
+        final finalAmount = subtotal - discountAmount + fee;
+
         return _buildSection(
           context,
           title: AppStrings.orderSummary,
@@ -384,7 +578,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
             ),
             child: Column(
               children: [
-                ...state.items.map((item) => Padding(
+                // Items
+                ...cartState.items.map((item) => Padding(
                       padding: const EdgeInsets.only(bottom: 8),
                       child: Row(
                         children: [
@@ -399,15 +594,48 @@ class _CheckoutPageState extends State<CheckoutPage> {
                           ),
                           Text(
                             'LE ${item.totalPrice.toStringAsFixed(0)}',
-                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                  color: AppColors.textPrimary,
-                                  fontWeight: FontWeight.w500,
-                                ),
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodyMedium
+                                ?.copyWith(
+                                    color: AppColors.textPrimary,
+                                    fontWeight: FontWeight.w500),
                           ),
                         ],
                       ),
                     )),
+
                 const Divider(),
+
+                // Subtotal + discount + delivery rows
+                _summaryRow(
+                  context,
+                  label: 'Subtotal',
+                  value: 'LE ${subtotal.toStringAsFixed(0)}',
+                ),
+                if (_discountPercentage > 0) ...[
+                  const SizedBox(height: 6),
+                  _summaryRow(
+                    context,
+                    label: 'Discount ($_discountPercentage%)',
+                    value: '- LE ${discountAmount.toStringAsFixed(0)}',
+                    valueColor: AppColors.success,
+                  ),
+                ],
+                const SizedBox(height: 6),
+                _summaryRow(
+                  context,
+                  label: inCairo
+                      ? 'Delivery (Cairo)'
+                      : 'Delivery (Outside Cairo)',
+                  value: '+ LE ${fee.toStringAsFixed(0)}',
+                ),
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 8),
+                  child: Divider(),
+                ),
+
+                // Final total
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -419,7 +647,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                           ?.copyWith(fontWeight: FontWeight.w700),
                     ),
                     Text(
-                      'LE ${state.totalAmount.toStringAsFixed(0)}',
+                      'LE ${finalAmount.toStringAsFixed(0)}',
                       style: Theme.of(context).textTheme.titleSmall?.copyWith(
                             color: AppColors.primary,
                             fontWeight: FontWeight.w700,
@@ -435,59 +663,162 @@ class _CheckoutPageState extends State<CheckoutPage> {
     );
   }
 
+  Widget _summaryRow(BuildContext context,
+      {required String label, required String value, Color? valueColor}) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(label, style: Theme.of(context).textTheme.bodyMedium),
+        Text(
+          value,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: valueColor ?? AppColors.textPrimary,
+                fontWeight: FontWeight.w500,
+              ),
+        ),
+      ],
+    );
+  }
+
   void _showSuccessDialog(BuildContext context, String orderId) {
+    bool whatsappSent = false;
+
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 72,
-              height: 72,
-              decoration: const BoxDecoration(
-                gradient: AppColors.goldGradient,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.check, color: AppColors.white, size: 36),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              AppStrings.orderPlaced,
-              style: Theme.of(context).textTheme.headlineSmall,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              AppStrings.orderPlacedDesc,
-              style: Theme.of(context).textTheme.bodyMedium,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 20),
-            // WhatsApp notify button
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: () => _sendWhatsAppNotification(orderId),
-                label: const Text('Confirm via WhatsApp'),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!whatsappSent) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Please send the WhatsApp message to complete your order.'),
+                ),
+              );
+            }
+          },
+          child: AlertDialog(
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 72,
+                  height: 72,
+                  decoration: const BoxDecoration(
+                    gradient: AppColors.goldGradient,
+                    shape: BoxShape.circle,
+                  ),
+                  child:
+                      const Icon(Icons.check, color: AppColors.white, size: 36),
+                ),
+                const SizedBox(height: 20),
+                Text(
+                  AppStrings.orderPlaced,
+                  style: Theme.of(context).textTheme.headlineSmall,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  AppStrings.orderPlacedDesc,
+                  style: Theme.of(context).textTheme.bodyMedium,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
 
-              ),
+                // Cancellation policy note
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.warning.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                        color: AppColors.warning.withValues(alpha: 0.35)),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(Icons.info_outline,
+                          color: AppColors.warning, size: 16),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Orders cannot be cancelled once confirmed by our team.',
+                          style:
+                              Theme.of(context).textTheme.bodySmall?.copyWith(
+                                    color: AppColors.warning,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+
+                // WhatsApp button — required to proceed
+                SizedBox(
+                  width: double.infinity,
+                  child: Semantics(
+                    identifier: 'whatsapp_btn',
+                    button: true,
+                    child: ElevatedButton.icon(
+                    onPressed: whatsappSent
+                        ? null
+                        : () async {
+                            await _sendWhatsAppNotification(orderId);
+                            setDialogState(() => whatsappSent = true);
+                          },
+                    icon: Icon(
+                      whatsappSent ? Icons.check_circle : Icons.send,
+                      size: 18,
+                    ),
+                    label: Text(
+                      whatsappSent ? 'Message Sent' : 'Confirm via WhatsApp',
+                    ),
+                    ),
+                  ),
+                ),
+
+                if (!whatsappSent) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    'You must send the WhatsApp message to continue.',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: AppColors.textHint,
+                          fontSize: 11,
+                        ),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+
+                const SizedBox(height: 8),
+
+                // Continue — only enabled after WhatsApp sent
+                SizedBox(
+                  width: double.infinity,
+                  child: Semantics(
+                    identifier: 'continue_shopping_btn',
+                    button: true,
+                    child: TextButton(
+                    onPressed: whatsappSent
+                        ? () {
+                            context
+                                .read<OrdersBloc>()
+                                .add(const ResetOrderState());
+                            Navigator.pop(ctx);
+                            context.go('/home');
+                          }
+                        : null,
+                    child: Text(AppStrings.continueShopping.toUpperCase()),
+                    ),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 8),
-            SizedBox(
-              width: double.infinity,
-              child: TextButton(
-                onPressed: () {
-                  context.read<OrdersBloc>().add(const ResetOrderState());
-                  Navigator.pop(ctx);
-                  context.go('/home');
-                },
-                child: Text(AppStrings.continueShopping.toUpperCase()),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -501,6 +832,13 @@ class _CheckoutPageState extends State<CheckoutPage> {
       return '  • ${item.quantity}x ${item.productName} — LE ${item.totalPrice.toStringAsFixed(0)}';
     }).join('\n');
 
+    final promoLine = order.discountPercentage > 0
+        ? '\nPromo: ${order.promoCode} (${order.discountPercentage}% off  -LE ${order.discountAmount.toStringAsFixed(0)})'
+        : '';
+    final deliveryZone = DeliveryUtil.isCairo(order.deliveryAddress)
+        ? 'Cairo'
+        : 'Outside Cairo';
+
     final message = '''
 🛍️ New Order — Perfuma
 
@@ -512,7 +850,9 @@ Address: ${order.deliveryAddress}
 Items:
 $itemLines
 
-Total: LE ${order.totalAmount.toStringAsFixed(0)}
+Subtotal: LE ${order.totalAmount.toStringAsFixed(0)}$promoLine
+Delivery ($deliveryZone): LE ${order.deliveryFee.toStringAsFixed(0)}
+Total: LE ${order.finalAmount.toStringAsFixed(0)}
 Payment: Cash on Delivery
 ''';
 

@@ -104,6 +104,7 @@ class _RegisterPageState extends State<RegisterPage> {
                         label: AppStrings.fullName,
                         controller: _nameController,
                         prefixIcon: Icons.person_outline,
+                        semanticIdentifier: 'reg_name_field',
                         validator:
                             (v) =>
                                 (v == null || v.isEmpty)
@@ -116,6 +117,7 @@ class _RegisterPageState extends State<RegisterPage> {
                         controller: _emailController,
                         keyboardType: TextInputType.emailAddress,
                         prefixIcon: Icons.email_outlined,
+                        semanticIdentifier: 'reg_email_field',
                         validator: (v) {
                           if (v == null || v.isEmpty)
                             return AppStrings.fieldRequired;
@@ -129,6 +131,7 @@ class _RegisterPageState extends State<RegisterPage> {
                         controller: _phoneController,
                         keyboardType: TextInputType.phone,
                         prefixIcon: Icons.phone_outlined,
+                        semanticIdentifier: 'reg_phone_field',
                       ),
                       const SizedBox(height: 16),
                       AuthTextField(
@@ -136,6 +139,7 @@ class _RegisterPageState extends State<RegisterPage> {
                         controller: _passwordController,
                         isPassword: true,
                         prefixIcon: Icons.lock_outline,
+                        semanticIdentifier: 'reg_password_field',
                         validator: (v) {
                           if (v == null || v.isEmpty)
                             return AppStrings.fieldRequired;
@@ -149,6 +153,7 @@ class _RegisterPageState extends State<RegisterPage> {
                         controller: _confirmPasswordController,
                         isPassword: true,
                         prefixIcon: Icons.lock_outline,
+                        semanticIdentifier: 'reg_confirm_field',
                         validator: (v) {
                           if (v == null || v.isEmpty)
                             return AppStrings.fieldRequired;
@@ -161,7 +166,10 @@ class _RegisterPageState extends State<RegisterPage> {
                       BlocBuilder<AuthBloc, AuthState>(
                         builder: (context, state) {
                           final isLoading = state is AuthLoading;
-                          return ElevatedButton(
+                          return Semantics(
+                            identifier: 'sign_up_btn',
+                            button: true,
+                            child: ElevatedButton(
                             onPressed: isLoading ? null : _submit,
                             child:
                                 isLoading
@@ -174,6 +182,7 @@ class _RegisterPageState extends State<RegisterPage> {
                                       ),
                                     )
                                     : Text(AppStrings.signUp.toUpperCase()),
+                          ),
                           );
                         },
                       ),

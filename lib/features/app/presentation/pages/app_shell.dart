@@ -68,27 +68,30 @@ class _MobileShell extends StatelessWidget {
       body: navigationShell,
       bottomNavigationBar: BlocBuilder<CartBloc, CartState>(
         builder: (context, cartState) {
+          const navIds = ['nav_home_tab', 'nav_cart_tab', 'nav_orders_tab', 'nav_profile_tab'];
           return BottomNavigationBar(
             currentIndex: navigationShell.currentIndex,
             onTap: onTap,
             items: destinations.asMap().entries.map((entry) {
               final i = entry.key;
               final dest = entry.value;
+              final badgedIcon = i == 1
+                  ? Badge(
+                      isLabelVisible: cartState.totalItems > 0,
+                      label: Text('${cartState.totalItems}'),
+                      child: Icon(dest.icon),
+                    )
+                  : Icon(dest.icon);
+              final badgedActiveIcon = i == 1
+                  ? Badge(
+                      isLabelVisible: cartState.totalItems > 0,
+                      label: Text('${cartState.totalItems}'),
+                      child: Icon(dest.activeIcon),
+                    )
+                  : Icon(dest.activeIcon);
               return BottomNavigationBarItem(
-                icon: i == 1
-                    ? Badge(
-                        isLabelVisible: cartState.totalItems > 0,
-                        label: Text('${cartState.totalItems}'),
-                        child: Icon(dest.icon),
-                      )
-                    : Icon(dest.icon),
-                activeIcon: i == 1
-                    ? Badge(
-                        isLabelVisible: cartState.totalItems > 0,
-                        label: Text('${cartState.totalItems}'),
-                        child: Icon(dest.activeIcon),
-                      )
-                    : Icon(dest.activeIcon),
+                icon: Semantics(identifier: navIds[i], button: true, child: badgedIcon),
+                activeIcon: Semantics(identifier: navIds[i], button: true, child: badgedActiveIcon),
                 label: dest.label,
               );
             }).toList(),

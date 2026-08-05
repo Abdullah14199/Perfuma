@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../domain/entities/product_entity.dart';
 import '../../domain/usecases/get_product_by_id_usecase.dart';
 import '../../domain/usecases/get_products_usecase.dart';
 import 'products_event.dart';
@@ -14,6 +15,7 @@ class ProductsBloc extends Bloc<ProductsEvent, ProductsState> {
   }) : super(const ProductsInitial()) {
     on<LoadProducts>(_onLoadProducts);
     on<FilterByCategory>(_onFilterByCategory);
+    on<FilterByGender>(_onFilterByGender);
     on<SearchProducts>(_onSearchProducts);
     on<LoadProductById>(_onLoadProductById);
   }
@@ -42,17 +44,39 @@ class ProductsBloc extends Bloc<ProductsEvent, ProductsState> {
   ) async {
     final current = state;
     if (current is ProductsLoaded) {
-      final filtered = event.category == null || event.category!.isEmpty
-          ? current.products
-          : current.products.where((p) => p.category == event.category).toList();
       emit(ProductsLoaded(
         products: current.products,
-        filteredProducts: filtered,
+        filteredProducts: _applyFilters(
+          current.products,
+          category: event.category,
+          gender: current.selectedGender,
+        ),
         selectedCategory: event.category,
+        selectedGender: current.selectedGender,
         searchQuery: null,
       ));
     } else {
       add(LoadProducts(category: event.category));
+    }
+  }
+
+  Future<void> _onFilterByGender(
+    FilterByGender event,
+    Emitter<ProductsState> emit,
+  ) async {
+    final current = state;
+    if (current is ProductsLoaded) {
+      emit(ProductsLoaded(
+        products: current.products,
+        filteredProducts: _applyFilters(
+          current.products,
+          category: current.selectedCategory,
+          gender: event.gender,
+        ),
+        selectedCategory: current.selectedCategory,
+        selectedGender: event.gender,
+        searchQuery: null,
+      ));
     }
   }
 
@@ -62,21 +86,16 @@ class ProductsBloc extends Bloc<ProductsEvent, ProductsState> {
   ) async {
     final current = state;
     if (current is ProductsLoaded) {
-      final query = event.query.toLowerCase();
-      final filtered = query.isEmpty
-          ? (current.selectedCategory == null
-              ? current.products
-              : current.products.where((p) => p.category == current.selectedCategory).toList())
-          : current.products
-              .where((p) =>
-                  p.name.toLowerCase().contains(query) ||
-                  p.brand.toLowerCase().contains(query) ||
-                  p.category.toLowerCase().contains(query))
-              .toList();
       emit(ProductsLoaded(
         products: current.products,
-        filteredProducts: filtered,
+        filteredProducts: _applyFilters(
+          current.products,
+          category: current.selectedCategory,
+          gender: current.selectedGender,
+          query: event.query,
+        ),
         selectedCategory: current.selectedCategory,
+        selectedGender: current.selectedGender,
         searchQuery: event.query,
       ));
     }
@@ -92,5 +111,35 @@ class ProductsBloc extends Bloc<ProductsEvent, ProductsState> {
       (failure) => emit(ProductDetailError(message: failure.message)),
       (product) => emit(ProductDetailLoaded(product: product)),
     );
+  }
+
+  List<ProductEntity> _applyFilters(
+    List<ProductEntity> products, {
+    String? category,
+    String? gender,
+    String? query,
+  }) {
+    var result = products;
+    if (category != null && category.isNotEmpty) {
+      result = result.where((p) => p.category == category).toList();
+    }
+    if (gender != null && gender.isNotEmpty) {
+      result = result.where((p) {
+        // Unisex filter → exact match only
+        if (gender == 'Unisex') return p.gender == 'Unisex';
+        // Women / Men → include products marked for that gender + Unisex
+        return p.gender == gender || p.gender == 'Unisex';
+      }).toList();
+    }
+    if (query != null && query.isNotEmpty) {
+      final q = query.toLowerCase();
+      result = result
+          .where((p) =>
+              p.name.toLowerCase().contains(q) ||
+              p.brand.toLowerCase().contains(q) ||
+              p.category.toLowerCase().contains(q))
+          .toList();
+    }
+    return result;
   }
 }

@@ -30,6 +30,14 @@ class SearchProducts extends ProductsEvent {
   List<Object> get props => [query];
 }
 
+class FilterByGender extends ProductsEvent {
+  final String? gender;
+  const FilterByGender({this.gender});
+
+  @override
+  List<Object?> get props => [gender];
+}
+
 class LoadProductById extends ProductsEvent {
   final String id;
   const LoadProductById({required this.id});

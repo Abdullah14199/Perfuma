@@ -33,6 +33,12 @@ class OrderEntity extends Equatable {
   final String customerName;
   final String customerPhone;
   final DateTime createdAt;
+  final String? promoCode;
+  final int discountPercentage;
+  final double deliveryFee;
+
+  double get discountAmount => totalAmount * discountPercentage / 100;
+  double get finalAmount => totalAmount - discountAmount + deliveryFee;
 
   const OrderEntity({
     required this.id,
@@ -44,6 +50,9 @@ class OrderEntity extends Equatable {
     required this.customerName,
     required this.customerPhone,
     required this.createdAt,
+    this.promoCode,
+    this.discountPercentage = 0,
+    this.deliveryFee = 0,
   });
 
   String get statusLabel {
@@ -60,5 +69,5 @@ class OrderEntity extends Equatable {
   }
 
   @override
-  List<Object> get props => [id, userId, status];
+  List<Object?> get props => [id, userId, status, promoCode, discountPercentage, deliveryFee];
 }

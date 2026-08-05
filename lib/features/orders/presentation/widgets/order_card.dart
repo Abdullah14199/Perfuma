@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/utils/delivery_util.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
 import '../../domain/entities/order_entity.dart';
@@ -19,37 +20,8 @@ class OrderCard extends StatelessWidget {
   static const int _outsidePendingDays = 7;
   static const int _outsideConfirmedDays = 5;
 
-  static const List<String> _cairoKeywords = [
-    'cairo', 'القاهرة', 'giza', 'الجيزة', 'heliopolis',
-    'nasr city', 'مدينة نصر', 'maadi', 'المعادي',
-    'zamalek', 'الزمالك', 'dokki', 'الدقي',
-    'mohandessin', 'المهندسين', 'new cairo', 'القاهرة الجديدة',
-    'october', 'أكتوبر', 'sheikh zayed', 'الشيخ زايد',
-  ];
-
-  bool _isCairo() {
-    final addr = order.deliveryAddress.toLowerCase().trim();
-
-    // Keyword match — works for text addresses from mobile geocoding
-    if (_cairoKeywords.any((keyword) => addr.contains(keyword))) return true;
-
-    // Coordinate match — used when address is "lat, lng" from the web map picker
-    final coordMatch = RegExp(r'^(-?\d+\.?\d*),\s*(-?\d+\.?\d*)$').firstMatch(addr);
-    if (coordMatch != null) {
-      final lat = double.tryParse(coordMatch.group(1)!);
-      final lng = double.tryParse(coordMatch.group(2)!);
-      if (lat != null && lng != null) {
-        // Greater Cairo bounding box:
-        // Covers Cairo, Giza, New Cairo, 6th October, Sheikh Zayed, Heliopolis
-        return lat >= 29.75 && lat <= 30.35 && lng >= 30.75 && lng <= 31.75;
-      }
-    }
-
-    return false;
-  }
-
   _DeliveryInfo _getDeliveryInfo() {
-    final inCairo = _isCairo();
+    final inCairo = DeliveryUtil.isCairo(order.deliveryAddress);
     final pendingDays   = inCairo ? _cairoPendingDays   : _outsidePendingDays;
     final confirmedDays = inCairo ? _cairoConfirmedDays : _outsideConfirmedDays;
     final locationNote  = inCairo ? '' : ' (+2 days outside Cairo)';
@@ -132,23 +104,29 @@ class OrderCard extends StatelessWidget {
           'Are you sure you want to cancel this order? This action cannot be undone.',
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Keep Order'),
+          Align(
+            alignment: Alignment.topLeft,
+            child: TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('No , Keep Order'),
+            ),
           ),
-          TextButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              final authState = context.read<AuthBloc>().state;
-              final userId = authState is AuthAuthenticated
-                  ? authState.user.uid
-                  : '';
-              context.read<OrdersBloc>().add(
-                CancelOrder(orderId: order.id, userId: userId),
-              );
-            },
-            style: TextButton.styleFrom(foregroundColor: AppColors.error),
-            child: const Text('Cancel Order'),
+          Align(
+            alignment: Alignment.topLeft,
+            child: TextButton(
+              onPressed: () {
+                Navigator.pop(ctx);
+                final authState = context.read<AuthBloc>().state;
+                final userId = authState is AuthAuthenticated
+                    ? authState.user.uid
+                    : '';
+                context.read<OrdersBloc>().add(
+                  CancelOrder(orderId: order.id, userId: userId),
+                );
+              },
+              style: TextButton.styleFrom(foregroundColor: AppColors.error),
+              child: const Text('Yes , Cancel Order'),
+            ),
           ),
         ],
       ),
@@ -277,8 +255,7 @@ class OrderCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                if (order.status == OrderStatus.pending ||
-                    order.status == OrderStatus.confirmed) ...[
+                if (order.status == OrderStatus.pending) ...[
                   const SizedBox(height: 12),
                   SizedBox(
                     width: double.infinity,
@@ -291,6 +268,33 @@ class OrderCard extends StatelessWidget {
                         side: const BorderSide(color: AppColors.error),
                         padding: const EdgeInsets.symmetric(vertical: 10),
                       ),
+                    ),
+                  ),
+                ] else if (order.status == OrderStatus.confirmed) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceVariant,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: AppColors.divider),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.lock_outline,
+                            size: 14, color: AppColors.textHint),
+                        const SizedBox(width: 6),
+                        Text(
+                          'Cannot cancel — order is confirmed',
+                          style:
+                              Theme.of(context).textTheme.bodySmall?.copyWith(
+                                    color: AppColors.textHint,
+                                  ),
+                        ),
+                      ],
                     ),
                   ),
                 ],

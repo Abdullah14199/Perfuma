@@ -13,6 +13,8 @@ class ProductModel extends ProductEntity {
     required super.inStock,
     super.rating,
     super.reviewCount,
+    super.gender,
+    super.season,
   });
 
   factory ProductModel.fromMap(Map<String, dynamic> map, String docId) {
@@ -28,6 +30,8 @@ class ProductModel extends ProductEntity {
       inStock: map['inStock'] as bool? ?? true,
       rating: (map['rating'] as num?)?.toDouble() ?? 0.0,
       reviewCount: map['reviewCount'] as int? ?? 0,
+      gender: map['gender'] as String? ?? 'Unisex',
+      season: map['season'] as String? ?? 'All Seasons',
     );
   }
 
@@ -43,6 +47,8 @@ class ProductModel extends ProductEntity {
       'inStock': inStock,
       'rating': rating,
       'reviewCount': reviewCount,
+      'gender': gender,
+      'season': season,
     };
   }
 }

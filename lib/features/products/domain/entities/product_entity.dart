@@ -12,6 +12,8 @@ class ProductEntity extends Equatable {
   final bool inStock;
   final double rating;
   final int reviewCount;
+  final String gender;   // 'Women' | 'Men' | 'Unisex'
+  final String season;   // 'Summer' | 'Winter' | 'Spring' | 'Autumn' | 'All Seasons'
 
   const ProductEntity({
     required this.id,
@@ -25,8 +27,10 @@ class ProductEntity extends Equatable {
     required this.inStock,
     this.rating = 0.0,
     this.reviewCount = 0,
+    this.gender = 'Unisex',
+    this.season = 'All Seasons',
   });
 
   @override
-  List<Object> get props => [id, name, price, category, brand];
+  List<Object> get props => [id, name, price, category, brand, gender, season];
 }

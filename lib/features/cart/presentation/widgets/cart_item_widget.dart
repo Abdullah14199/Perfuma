@@ -104,7 +104,10 @@ class CartItemWidget extends StatelessWidget {
           ),
 
           // ── Bottle option ────────────────────────────────────────────
-          InkWell(
+          Semantics(
+            identifier: 'add_bottle_toggle',
+            button: true,
+            child: InkWell(
             onTap: () => context
                 .read<CartBloc>()
                 .add(ToggleBottle(productId: item.product.id)),
@@ -157,6 +160,7 @@ class CartItemWidget extends StatelessWidget {
                 ],
               ),
             ),
+            ),
           ),
         ],
       ),
@@ -174,6 +178,7 @@ class _QuantityControl extends StatelessWidget {
       children: [
         _CircleButton(
           icon: Icons.remove,
+          semanticLabel: 'Decrease quantity',
           onTap: () => context.read<CartBloc>().add(
                 UpdateCartQuantity(
                   productId: item.product.id,
@@ -191,6 +196,7 @@ class _QuantityControl extends StatelessWidget {
         ),
         _CircleButton(
           icon: Icons.add,
+          semanticLabel: 'Increase quantity',
           onTap: () => context.read<CartBloc>().add(
                 UpdateCartQuantity(
                   productId: item.product.id,
@@ -206,11 +212,15 @@ class _QuantityControl extends StatelessWidget {
 class _CircleButton extends StatelessWidget {
   final IconData icon;
   final VoidCallback onTap;
-  const _CircleButton({required this.icon, required this.onTap});
+  final String? semanticLabel;
+  const _CircleButton({required this.icon, required this.onTap, this.semanticLabel});
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return Semantics(
+      label: semanticLabel,
+      button: true,
+      child: GestureDetector(
       onTap: onTap,
       child: Container(
         width: 28,
@@ -221,6 +231,7 @@ class _CircleButton extends StatelessWidget {
         ),
         child: Icon(icon, size: 14, color: AppColors.textPrimary),
       ),
+    ),
     );
   }
 }
