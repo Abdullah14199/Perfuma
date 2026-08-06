@@ -45,6 +45,7 @@ class OrderModel extends OrderEntity {
     super.promoCode,
     super.discountPercentage,
     super.deliveryFee,
+    super.paymentMethod,
   });
 
   factory OrderModel.fromMap(Map<String, dynamic> map, String docId) {
@@ -73,6 +74,7 @@ class OrderModel extends OrderEntity {
       promoCode: map['promoCode'] as String?,
       discountPercentage: (map['discountPercentage'] as num?)?.toInt() ?? 0,
       deliveryFee: (map['deliveryFee'] as num?)?.toDouble() ?? 0.0,
+      paymentMethod: map['paymentMethod'] as String? ?? 'Cash on Delivery',
     );
   }
 
@@ -91,6 +93,7 @@ class OrderModel extends OrderEntity {
       if (promoCode != null) 'promoCode': promoCode,
       'deliveryFee': deliveryFee,
       'finalAmount': finalAmount,
+      'paymentMethod': paymentMethod,
       'status': status.name,
       'deliveryAddress': deliveryAddress,
       'customerName': customerName,
