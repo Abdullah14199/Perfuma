@@ -14,6 +14,12 @@ class ProductEntity extends Equatable {
   final int reviewCount;
   final String gender;   // 'Women' | 'Men' | 'Unisex'
   final String season;   // 'Summer' | 'Winter' | 'Spring' | 'Autumn' | 'All Seasons'
+  final String strength; // 'Strong' | 'Moderate' | 'Light'
+  final String bestTime; // 'Morning' | 'Night' | 'Party' | 'Anytime'
+  final String longevity; // hours range, e.g. '6-8' (empty = derive from strength)
+  final List<String> topNotes;
+  final List<String> middleNotes;
+  final List<String> baseNotes;
 
   const ProductEntity({
     required this.id,
@@ -29,7 +35,27 @@ class ProductEntity extends Equatable {
     this.reviewCount = 0,
     this.gender = 'Unisex',
     this.season = 'All Seasons',
+    this.strength = 'Moderate',
+    this.bestTime = 'Anytime',
+    this.longevity = '',
+    this.topNotes = const [],
+    this.middleNotes = const [],
+    this.baseNotes = const [],
   });
+
+  /// Hours range the perfume lasts on skin, e.g. '6-8'. Falls back to an
+  /// estimate from [strength] when no explicit value is stored.
+  String get longevityRange {
+    if (longevity.isNotEmpty) return longevity;
+    switch (strength.toLowerCase()) {
+      case 'strong':
+        return '8-12';
+      case 'light':
+        return '3-5';
+      default:
+        return '5-8';
+    }
+  }
 
   @override
   List<Object> get props => [id, name, price, category, brand, gender, season];
