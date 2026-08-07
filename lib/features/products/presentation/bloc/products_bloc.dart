@@ -16,6 +16,7 @@ class ProductsBloc extends Bloc<ProductsEvent, ProductsState> {
     on<LoadProducts>(_onLoadProducts);
     on<FilterByCategory>(_onFilterByCategory);
     on<FilterByGender>(_onFilterByGender);
+    on<FilterByOccasion>(_onFilterByOccasion);
     on<SearchProducts>(_onSearchProducts);
     on<LoadProductById>(_onLoadProductById);
   }
@@ -50,9 +51,11 @@ class ProductsBloc extends Bloc<ProductsEvent, ProductsState> {
           current.products,
           category: event.category,
           gender: current.selectedGender,
+          occasion: current.selectedOccasion,
         ),
         selectedCategory: event.category,
         selectedGender: current.selectedGender,
+        selectedOccasion: current.selectedOccasion,
         searchQuery: null,
       ));
     } else {
@@ -72,9 +75,33 @@ class ProductsBloc extends Bloc<ProductsEvent, ProductsState> {
           current.products,
           category: current.selectedCategory,
           gender: event.gender,
+          occasion: current.selectedOccasion,
         ),
         selectedCategory: current.selectedCategory,
         selectedGender: event.gender,
+        selectedOccasion: current.selectedOccasion,
+        searchQuery: null,
+      ));
+    }
+  }
+
+  Future<void> _onFilterByOccasion(
+    FilterByOccasion event,
+    Emitter<ProductsState> emit,
+  ) async {
+    final current = state;
+    if (current is ProductsLoaded) {
+      emit(ProductsLoaded(
+        products: current.products,
+        filteredProducts: _applyFilters(
+          current.products,
+          category: current.selectedCategory,
+          gender: current.selectedGender,
+          occasion: event.occasion,
+        ),
+        selectedCategory: current.selectedCategory,
+        selectedGender: current.selectedGender,
+        selectedOccasion: event.occasion,
         searchQuery: null,
       ));
     }
@@ -92,10 +119,12 @@ class ProductsBloc extends Bloc<ProductsEvent, ProductsState> {
           current.products,
           category: current.selectedCategory,
           gender: current.selectedGender,
+          occasion: current.selectedOccasion,
           query: event.query,
         ),
         selectedCategory: current.selectedCategory,
         selectedGender: current.selectedGender,
+        selectedOccasion: current.selectedOccasion,
         searchQuery: event.query,
       ));
     }
@@ -117,11 +146,18 @@ class ProductsBloc extends Bloc<ProductsEvent, ProductsState> {
     List<ProductEntity> products, {
     String? category,
     String? gender,
+    String? occasion,
     String? query,
   }) {
     var result = products;
     if (category != null && category.isNotEmpty) {
       result = result.where((p) => p.category == category).toList();
+    }
+    if (occasion != null && occasion.isNotEmpty) {
+      // 'Anytime' perfumes fit every occasion
+      result = result
+          .where((p) => p.bestTime == occasion || p.bestTime == 'Anytime')
+          .toList();
     }
     if (gender != null && gender.isNotEmpty) {
       result = result.where((p) {

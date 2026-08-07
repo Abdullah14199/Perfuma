@@ -36,6 +36,26 @@ class _RequestPerfumePageState extends State<RequestPerfumePage> {
   bool _submitting = false;
 
   @override
+  void initState() {
+    super.initState();
+    _restoreLostPhoto();
+  }
+
+  // Android may kill the app while the camera/gallery is open. On restart,
+  // image_picker can recover the photo that was taken — restore it here so
+  // the user doesn't lose their capture.
+  Future<void> _restoreLostPhoto() async {
+    try {
+      final response = await _picker.retrieveLostData();
+      if (!response.isEmpty && response.file != null && mounted) {
+        setState(() => _photo = response.file);
+      }
+    } catch (_) {
+      // No lost data to restore.
+    }
+  }
+
+  @override
   void dispose() {
     _nameController.dispose();
     super.dispose();
@@ -126,7 +146,8 @@ class _RequestPerfumePageState extends State<RequestPerfumePage> {
       description:
           'Custom perfume request ($_volume). Availability and final price will be confirmed by our team.',
       price: price,
-      imageUrl: '',
+      // Local file path — CartItemWidget renders non-http paths with Image.file
+      imageUrl: _photo!.path,
       category: 'Custom Request',
       brand: 'Special Order',
       volume: _volume,
@@ -168,7 +189,10 @@ class _RequestPerfumePageState extends State<RequestPerfumePage> {
 
               // Photo
               Center(
-                child: GestureDetector(
+                child: Semantics(
+                  identifier: 'add_photo_btn',
+                  button: true,
+                  child: GestureDetector(
                   onTap: _pickPhoto,
                   child: Container(
                     width: 160,
@@ -202,6 +226,7 @@ class _RequestPerfumePageState extends State<RequestPerfumePage> {
                             ],
                           ),
                   ),
+                ),
                 ),
               ),
               if (_photo != null)

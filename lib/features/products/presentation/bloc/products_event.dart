@@ -38,6 +38,14 @@ class FilterByGender extends ProductsEvent {
   List<Object?> get props => [gender];
 }
 
+class FilterByOccasion extends ProductsEvent {
+  final String? occasion; // matches ProductEntity.bestTime
+  const FilterByOccasion({this.occasion});
+
+  @override
+  List<Object?> get props => [occasion];
+}
+
 class LoadProductById extends ProductsEvent {
   final String id;
   const LoadProductById({required this.id});

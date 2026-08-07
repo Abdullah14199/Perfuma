@@ -20,6 +20,7 @@ class ProductsLoaded extends ProductsState {
   final List<ProductEntity> filteredProducts;
   final String? selectedCategory;
   final String? selectedGender;
+  final String? selectedOccasion;
   final String? searchQuery;
 
   const ProductsLoaded({
@@ -27,12 +28,19 @@ class ProductsLoaded extends ProductsState {
     required this.filteredProducts,
     this.selectedCategory,
     this.selectedGender,
+    this.selectedOccasion,
     this.searchQuery,
   });
 
   @override
-  List<Object?> get props =>
-      [products, filteredProducts, selectedCategory, selectedGender, searchQuery];
+  List<Object?> get props => [
+        products,
+        filteredProducts,
+        selectedCategory,
+        selectedGender,
+        selectedOccasion,
+        searchQuery,
+      ];
 }
 
 class ProductsError extends ProductsState {

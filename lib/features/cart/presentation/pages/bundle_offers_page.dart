@@ -188,11 +188,15 @@ class _BundleOffersPageState extends State<BundleOffersPage> {
             const SizedBox(height: 28),
             SizedBox(
               width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: ready ? _addBundleToCart : null,
-                icon: const Icon(Icons.shopping_bag_outlined),
-                label: Text(
-                  'ADD BUNDLE — LE ${_bundle.price.toStringAsFixed(0)}',
+              child: Semantics(
+                identifier: 'add_bundle_btn',
+                button: true,
+                child: ElevatedButton.icon(
+                  onPressed: ready ? _addBundleToCart : null,
+                  icon: const Icon(Icons.shopping_bag_outlined),
+                  label: Text(
+                    'ADD BUNDLE — LE ${_bundle.price.toStringAsFixed(0)}',
+                  ),
                 ),
               ),
             ),
@@ -207,7 +211,10 @@ class _BundleOffersPageState extends State<BundleOffersPage> {
     final volume = _bundle.volumes[slot];
     final textTheme = Theme.of(context).textTheme;
 
-    return GestureDetector(
+    return Semantics(
+      identifier: 'bundle_slot_$slot',
+      button: true,
+      child: GestureDetector(
       onTap: () => _pickPerfume(slot),
       child: Container(
         padding: const EdgeInsets.all(12),
@@ -264,6 +271,7 @@ class _BundleOffersPageState extends State<BundleOffersPage> {
           ],
         ),
       ),
+      ),
     );
   }
 }
@@ -310,7 +318,10 @@ class _PerfumePickerSheet extends StatelessWidget {
                     separatorBuilder: (_, __) => const SizedBox(height: 8),
                     itemBuilder: (context, i) {
                       final p = products[i];
-                      return ListTile(
+                      return Semantics(
+                        identifier: 'picker_item',
+                        button: true,
+                        child: ListTile(
                         onTap: () => Navigator.of(context).pop(p),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10),
@@ -342,6 +353,7 @@ class _PerfumePickerSheet extends StatelessWidget {
                                     color: AppColors.primary,
                                     fontWeight: FontWeight.w600,
                                   ),
+                        ),
                         ),
                       );
                     },
