@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -10,6 +11,38 @@ class CartItemWidget extends StatelessWidget {
   final CartItemEntity item;
 
   const CartItemWidget({super.key, required this.item});
+
+  // Custom-request items carry a local photo path instead of a URL.
+  Widget _buildImage() {
+    final url = item.product.imageUrl;
+    final placeholder = Container(
+      width: 80,
+      height: 80,
+      color: AppColors.surfaceVariant,
+      child: const Icon(Icons.spa, color: AppColors.border),
+    );
+
+    if (url.isEmpty) return placeholder;
+
+    if (!url.startsWith('http')) {
+      return Image.file(
+        File(url),
+        width: 80,
+        height: 80,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => placeholder,
+      );
+    }
+
+    return CachedNetworkImage(
+      imageUrl: url,
+      width: 80,
+      height: 80,
+      fit: BoxFit.cover,
+      placeholder: (_, __) => placeholder,
+      errorWidget: (_, __, ___) => placeholder,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -30,20 +63,7 @@ class CartItemWidget extends StatelessWidget {
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(8),
-                  child: CachedNetworkImage(
-                    imageUrl: item.product.imageUrl,
-                    width: 80,
-                    height: 80,
-                    fit: BoxFit.cover,
-                    placeholder: (_, __) => Container(
-                      color: AppColors.surfaceVariant,
-                      child: const Icon(Icons.spa, color: AppColors.border),
-                    ),
-                    errorWidget: (_, __, ___) => Container(
-                      color: AppColors.surfaceVariant,
-                      child: const Icon(Icons.spa, color: AppColors.border),
-                    ),
-                  ),
+                  child: _buildImage(),
                 ),
                 const SizedBox(width: 12),
                 Expanded(

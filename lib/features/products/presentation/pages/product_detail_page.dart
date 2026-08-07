@@ -15,6 +15,7 @@ import '../bloc/products_event.dart';
 import '../bloc/products_state.dart';
 import '../../domain/entities/product_entity.dart';
 import '../../domain/usecases/get_products_usecase.dart';
+import '../widgets/product_chatbot_sheet.dart';
 
 class ProductDetailPage extends StatefulWidget {
   final String productId;
@@ -99,6 +100,10 @@ class _MobileLayout extends StatelessWidget {
         ],
       ),
       bottomNavigationBar: _AddToCartBar(product: product),
+      floatingActionButton: _ChatbotFab(
+        product: product,
+        heroTag: 'chatbot_${product.id}',
+      ),
     );
   }
 }
@@ -159,15 +164,27 @@ class _DesktopLayout extends StatelessWidget {
           // Right — scrollable details
           Expanded(
             flex: 4,
-            child: Column(
+            child: Stack(
               children: [
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(40, 48, 40, 24),
-                    child: _ProductDetails(product: product),
+                Column(
+                  children: [
+                    Expanded(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(40, 48, 40, 24),
+                        child: _ProductDetails(product: product),
+                      ),
+                    ),
+                    _AddToCartBar(product: product),
+                  ],
+                ),
+                Positioned(
+                  right: 20,
+                  bottom: 88,
+                  child: _ChatbotFab(
+                    product: product,
+                    heroTag: 'chatbot_desktop_${product.id}',
                   ),
                 ),
-                _AddToCartBar(product: product),
               ],
             ),
           ),
@@ -178,6 +195,80 @@ class _DesktopLayout extends StatelessWidget {
 }
 
 // ─── Shared widgets ───────────────────────────────────────────────────────────
+
+void _openChatbot(BuildContext context, ProductEntity product) {
+  showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (_) => ProductChatbotSheet(product: product),
+  );
+}
+
+class _ChatbotFab extends StatefulWidget {
+  final ProductEntity product;
+  final String heroTag;
+  const _ChatbotFab({required this.product, required this.heroTag});
+
+  @override
+  State<_ChatbotFab> createState() => _ChatbotFabState();
+}
+
+class _ChatbotFabState extends State<_ChatbotFab>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+  )..repeat(reverse: true);
+
+  late final Animation<double> _scale = Tween<double>(begin: 0.94, end: 1.06)
+      .animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeInOut));
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      identifier: 'chatbot_fab',
+      button: true,
+      child: ScaleTransition(
+        scale: _scale,
+        child: GestureDetector(
+          onTap: () => _openChatbot(context, widget.product),
+          child: Hero(
+            tag: widget.heroTag,
+            child: Container(
+              width: 60,
+              height: 60,
+              padding: const EdgeInsets.all(2.5),
+              decoration: BoxDecoration(
+                gradient: AppColors.goldGradient,
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.primary.withValues(alpha: 0.45),
+                    blurRadius: 14,
+                    spreadRadius: 1,
+                  ),
+                ],
+              ),
+              child: ClipOval(
+                child: Image.asset(
+                  'assets/images/chatbot.jpg',
+                  fit: BoxFit.cover,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 IconData _genderIcon(String gender) {
   switch (gender) {
@@ -279,6 +370,8 @@ class _ProductDetails extends StatelessWidget {
                 context, _genderIcon(product.gender), product.gender),
             _infoChip(
                 context, _seasonIcon(product.season), product.season),
+            _infoChip(context, Icons.timer_outlined,
+                'Lasts ${product.longevityRange}h'),
             if (product.rating > 0)
               _infoChip(context, Icons.star,
                   '${product.rating} (${product.reviewCount})'),
@@ -335,6 +428,10 @@ class _ProductDetails extends StatelessWidget {
       {'label': AppStrings.category, 'value': product.category},
       {'label': 'Gender', 'value': product.gender},
       {'label': 'Season', 'value': product.season},
+      {
+        'label': 'Longevity',
+        'value': '${product.longevityRange} hours (varies by skin type)'
+      },
       {'label': AppStrings.inStock, 'value': product.inStock ? 'Yes' : 'No'},
     ];
 

@@ -11,6 +11,8 @@ import '../../../auth/presentation/bloc/auth_state.dart';
 import '../bloc/cart_bloc.dart';
 import '../bloc/cart_state.dart';
 import '../widgets/cart_item_widget.dart';
+import 'bundle_offers_page.dart';
+import 'request_perfume_page.dart';
 
 class CartPage extends StatelessWidget {
   const CartPage({super.key});
@@ -28,20 +30,28 @@ class CartPage extends StatelessWidget {
       body: BlocBuilder<CartBloc, CartState>(
         builder: (context, state) {
           if (state.isEmpty) {
-            return EmptyStateWidget(
-              icon: Icons.shopping_bag_outlined,
-              title: AppStrings.emptyCart,
-              subtitle: AppStrings.emptyCartSub,
-              actionLabel: 'Shop Now',
-              onAction: () => context.go('/home'),
+            return Column(
+              children: [
+                _buildOffersRow(context, padding),
+                Expanded(
+                  child: EmptyStateWidget(
+                    icon: Icons.shopping_bag_outlined,
+                    title: AppStrings.emptyCart,
+                    subtitle: AppStrings.emptyCartSub,
+                    actionLabel: 'Shop Now',
+                    onAction: () => context.go('/home'),
+                  ),
+                ),
+              ],
             );
           }
 
           return Column(
             children: [
+              _buildOffersRow(context, padding),
               Expanded(
                 child: ListView.builder(
-                  padding: EdgeInsets.fromLTRB(padding, 16, padding, 16),
+                  padding: EdgeInsets.fromLTRB(padding, 4, padding, 16),
                   itemCount: state.items.length,
                   itemBuilder: (context, index) {
                     return CartItemWidget(item: state.items[index]);
@@ -52,6 +62,97 @@ class CartPage extends StatelessWidget {
             ],
           );
         },
+      ),
+    );
+  }
+
+  Widget _buildOffersRow(BuildContext context, double padding) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(padding, 12, padding, 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: _offerCard(
+              context,
+              icon: Icons.card_giftcard,
+              title: 'Bundle Offers',
+              subtitle: '2 perfumes from LE 1200',
+              semanticsId: 'bundle_offers_btn',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const BundleOffersPage()),
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: _offerCard(
+              context,
+              icon: Icons.add_a_photo_outlined,
+              title: 'Request a Perfume',
+              subtitle: 'Not in our store? Ask us!',
+              semanticsId: 'request_perfume_btn',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const RequestPerfumePage()),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _offerCard(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required String semanticsId,
+    required VoidCallback onTap,
+  }) {
+    return Semantics(
+      identifier: semanticsId,
+      button: true,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppColors.primary.withValues(alpha: 0.4)),
+          ),
+          child: Row(
+            children: [
+              Icon(icon, color: AppColors.primary, size: 22),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textPrimary,
+                          ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      subtitle,
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodySmall
+                          ?.copyWith(fontSize: 11),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

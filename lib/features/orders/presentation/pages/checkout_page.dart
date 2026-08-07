@@ -7,6 +7,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/utils/responsive_util.dart';
 import '../../../../core/utils/delivery_util.dart';
+import '../../../../core/services/paymob_service.dart';
 import '../../../../injection_container.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
@@ -18,6 +19,7 @@ import '../../domain/entities/order_entity.dart';
 import '../bloc/orders_bloc.dart';
 import '../bloc/orders_event.dart';
 import '../bloc/orders_state.dart';
+import 'paymob_payment_page.dart';
 
 class CheckoutPage extends StatefulWidget {
   const CheckoutPage({super.key});
@@ -36,6 +38,16 @@ class _CheckoutPageState extends State<CheckoutPage> {
   final _promoController = TextEditingController();
 
   bool _locationPickedFromMap = false;
+
+  // Payment method: 'cod' or 'card'
+  String _paymentMethod = 'cod';
+  bool _payingWithCard = false;
+
+  // ⚠️ TEMPORARY — for testing a real card charge with a small amount.
+  // When set, the card is charged this amount (EGP) instead of the order
+  // total. SET BACK TO null BEFORE RELEASING THE APP!
+  // ignore: unnecessary_nullable_for_final_variable_declarations
+  static const double? _paymobTestAmount = null;
 
   // Promo code state
   String? _appliedPromoCode;
@@ -134,14 +146,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
     }
   }
 
-  void _placeOrder() {
-    if (!_formKey.currentState!.validate()) return;
-
-    final authState = context.read<AuthBloc>().state;
-    if (authState is! AuthAuthenticated) return;
+  OrderEntity _buildOrder(AuthAuthenticated authState, String paymentMethod) {
     final cartState = context.read<CartBloc>().state;
-    if (cartState.isEmpty) return;
-
     final orderItems = cartState.items.map((item) => OrderItemEntity(
       productId: item.product.id,
       productName: item.product.name,
@@ -151,7 +157,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
     )).toList();
 
     final address = _addressController.text.trim();
-    final order = OrderEntity(
+    return OrderEntity(
       id: '',
       userId: authState.user.uid,
       items: orderItems,
@@ -163,11 +169,82 @@ class _CheckoutPageState extends State<CheckoutPage> {
       createdAt: DateTime.now(),
       promoCode: _appliedPromoCode,
       discountPercentage: _discountPercentage,
-      deliveryFee: DeliveryUtil.feeFor(address),
+      deliveryFee: cartState.freeDelivery ? 0 : DeliveryUtil.feeFor(address),
+      paymentMethod: paymentMethod,
     );
+  }
 
+  Future<void> _placeOrder() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    final authState = context.read<AuthBloc>().state;
+    if (authState is! AuthAuthenticated) return;
+    final cartState = context.read<CartBloc>().state;
+    if (cartState.isEmpty) return;
+
+    if (_paymentMethod == 'card') {
+      await _payWithCardThenOrder(authState);
+      return;
+    }
+
+    final order = _buildOrder(authState, 'Cash on Delivery');
     _lastOrder = order;
     context.read<OrdersBloc>().add(PlaceOrder(order: order));
+  }
+
+  Future<void> _payWithCardThenOrder(AuthAuthenticated authState) async {
+    if (!PaymobService.isConfigured) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+              'Card payment is not configured yet. Please choose Cash on Delivery.'),
+        ),
+      );
+      return;
+    }
+
+    setState(() => _payingWithCard = true);
+    try {
+      final order = _buildOrder(authState, 'Card (Paid via Paymob)');
+      final url = await PaymobService().getPaymentUrl(
+        amountEgp: _paymobTestAmount ?? order.finalAmount,
+        customerName: order.customerName,
+        customerPhone: order.customerPhone,
+        customerEmail: authState.user.email,
+      );
+      if (!mounted) return;
+
+      final success = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(builder: (_) => PaymobPaymentPage(paymentUrl: url)),
+      );
+      if (!mounted) return;
+
+      if (success == true) {
+        _lastOrder = order;
+        context.read<OrdersBloc>().add(PlaceOrder(order: order));
+      } else if (success == false) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+                'Payment was not completed. Try again or choose Cash on Delivery.'),
+          ),
+        );
+      }
+      // success == null → user closed the page; no message needed
+    } on PaymobException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Payment error. Please try again.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _payingWithCard = false);
+    }
   }
 
   @override
@@ -375,40 +452,33 @@ class _CheckoutPageState extends State<CheckoutPage> {
                 _buildSection(
                   context,
                   title: AppStrings.paymentMethod,
-                  child: Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceVariant,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: AppColors.primary, width: 1.5),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.payments_outlined, color: AppColors.primary),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                AppStrings.cashOnDelivery,
-                                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                                  color: AppColors.primary,
-                                ),
-                              ),
-                              Text(
-                                AppStrings.cashOnDeliveryDesc,
-                                style: Theme.of(context).textTheme.bodySmall,
-                              ),
-                            ],
-                          ),
-                        ),
-                        const Icon(Icons.check_circle, color: AppColors.primary),
-                      ],
-                    ),
+                  child: Column(
+                    children: [
+                      _paymentOption(
+                        context,
+                        value: 'cod',
+                        icon: Icons.payments_outlined,
+                        title: AppStrings.cashOnDelivery,
+                        subtitle: AppStrings.cashOnDeliveryDesc,
+                        semanticsId: 'payment_cod_option',
+                      ),
+                      const SizedBox(height: 10),
+                      _paymentOption(
+                        context,
+                        value: 'card',
+                        icon: Icons.credit_card,
+                        title: 'Credit / Debit Card',
+                        subtitle:
+                            'Pay securely with Visa or Mastercard via Paymob',
+                        semanticsId: 'payment_card_option',
+                        comingSoon: true,
+                      ),
+                    ],
                   ),
                 ),
 
+                const SizedBox(height: 16),
+                _buildTesterPolicySection(context),
                 const SizedBox(height: 16),
                 _buildPromoSection(context),
                 const SizedBox(height: 16),
@@ -417,7 +487,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
 
                 BlocBuilder<OrdersBloc, OrdersState>(
                   builder: (context, state) {
-                    final isLoading = state is OrderPlacing;
+                    final isLoading = state is OrderPlacing || _payingWithCard;
                     return Semantics(
                       identifier: 'place_order_btn',
                       button: true,
@@ -432,7 +502,11 @@ class _CheckoutPageState extends State<CheckoutPage> {
                                 color: AppColors.white,
                               ),
                             )
-                          : Text(AppStrings.placeOrder.toUpperCase()),
+                          : Text(
+                              _paymentMethod == 'card'
+                                  ? 'PAY & PLACE ORDER'
+                                  : AppStrings.placeOrder.toUpperCase(),
+                            ),
                       ),
                     );
                   },
@@ -443,6 +517,153 @@ class _CheckoutPageState extends State<CheckoutPage> {
           ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _paymentOption(
+    BuildContext context, {
+    required String value,
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required String semanticsId,
+    bool comingSoon = false,
+  }) {
+    final selected = _paymentMethod == value;
+    return Semantics(
+      identifier: semanticsId,
+      button: true,
+      child: GestureDetector(
+        onTap: comingSoon
+            ? () => ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Card payment is coming soon! 💳'),
+                    duration: Duration(seconds: 2),
+                  ),
+                )
+            : () => setState(() => _paymentMethod = value),
+        child: Opacity(
+          opacity: comingSoon ? 0.6 : 1,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: selected ? AppColors.surfaceVariant : AppColors.surface,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(
+                color: selected ? AppColors.primary : AppColors.divider,
+                width: selected ? 1.5 : 1,
+              ),
+            ),
+            child: Row(
+              children: [
+                Icon(icon,
+                    color:
+                        selected ? AppColors.primary : AppColors.textSecondary),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              title,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleSmall
+                                  ?.copyWith(
+                                    color: selected
+                                        ? AppColors.primary
+                                        : AppColors.textPrimary,
+                                  ),
+                            ),
+                          ),
+                          if (comingSoon) ...[
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 2),
+                              decoration: BoxDecoration(
+                                gradient: AppColors.goldGradient,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: const Text(
+                                'COMING SOON',
+                                style: TextStyle(
+                                  color: AppColors.white,
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.5,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                      Text(
+                        subtitle,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(
+                  comingSoon
+                      ? Icons.lock_outline
+                      : selected
+                          ? Icons.check_circle
+                          : Icons.circle_outlined,
+                  color: selected ? AppColors.primary : AppColors.border,
+                  size: comingSoon ? 18 : 24,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ── 5ml tester / refund policy ─────────────────────────────────────────────
+  Widget _buildTesterPolicySection(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.primary.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.science_outlined,
+                  color: AppColors.primary, size: 18),
+              const SizedBox(width: 8),
+              Text(
+                'Free 5ml Tester & Refund Policy',
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      color: AppColors.primary,
+                    ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Your order comes with a FREE 5ml tester of your perfume. '
+            'Smell the tester first when the courier arrives:\n'
+            '• If you love it and take the bottle — the order cannot be refunded.\n'
+            '• If it\'s not for you, hand the bottle back to the courier and you can refund it.',
+            style: Theme.of(context)
+                .textTheme
+                .bodySmall
+                ?.copyWith(height: 1.6, color: AppColors.textPrimary),
+          ),
+        ],
       ),
     );
   }
@@ -562,9 +783,11 @@ class _CheckoutPageState extends State<CheckoutPage> {
         final subtotal = cartState.totalAmount;
         final discountAmount = subtotal * _discountPercentage / 100;
         final address = _addressController.text.trim();
-        final fee = DeliveryUtil.feeFor(address);
+        final freeDelivery = cartState.freeDelivery;
+        final fee = freeDelivery ? 0.0 : DeliveryUtil.feeFor(address);
         final inCairo = address.isEmpty || DeliveryUtil.isCairo(address);
         final finalAmount = subtotal - discountAmount + fee;
+        final bottlesToFree = 4 - cartState.totalBottles;
 
         return _buildSection(
           context,
@@ -625,11 +848,58 @@ class _CheckoutPageState extends State<CheckoutPage> {
                 const SizedBox(height: 6),
                 _summaryRow(
                   context,
-                  label: inCairo
-                      ? 'Delivery (Cairo)'
-                      : 'Delivery (Outside Cairo)',
-                  value: '+ LE ${fee.toStringAsFixed(0)}',
+                  label: freeDelivery
+                      ? 'Delivery'
+                      : inCairo
+                          ? 'Delivery (Cairo)'
+                          : 'Delivery (Outside Cairo)',
+                  value: freeDelivery
+                      ? 'FREE 🎉'
+                      : '+ LE ${fee.toStringAsFixed(0)}',
+                  valueColor: freeDelivery ? AppColors.success : null,
                 ),
+
+                // Free-delivery banner / hint
+                const SizedBox(height: 10),
+                if (freeDelivery)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: AppColors.success.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                          color: AppColors.success.withValues(alpha: 0.3)),
+                    ),
+                    child: Text(
+                      '🎉 You got FREE delivery for ordering more than 3 bottles!',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: AppColors.success,
+                            fontWeight: FontWeight.w600,
+                          ),
+                    ),
+                  )
+                else if (cartState.totalBottles >= 2)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withValues(alpha: 0.06),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                          color: AppColors.primary.withValues(alpha: 0.25)),
+                    ),
+                    child: Text(
+                      'Add $bottlesToFree more bottle${bottlesToFree > 1 ? 's' : ''} to get FREE delivery! 🚚',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                    ),
+                  ),
+
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 8),
                   child: Divider(),
@@ -798,6 +1068,9 @@ class _CheckoutPageState extends State<CheckoutPage> {
     final deliveryZone = DeliveryUtil.isCairo(order.deliveryAddress)
         ? 'Cairo'
         : 'Outside Cairo';
+    final deliveryLine = order.deliveryFee == 0
+        ? 'Delivery: FREE (more than 3 bottles) 🎉'
+        : 'Delivery ($deliveryZone): LE ${order.deliveryFee.toStringAsFixed(0)}';
 
     final message = '''
 🛍️ New Order — Perfuma
@@ -811,9 +1084,11 @@ Items:
 $itemLines
 
 Subtotal: LE ${order.totalAmount.toStringAsFixed(0)}$promoLine
-Delivery ($deliveryZone): LE ${order.deliveryFee.toStringAsFixed(0)}
+$deliveryLine
 Total: LE ${order.finalAmount.toStringAsFixed(0)}
-Payment: Cash on Delivery
+Payment: ${order.paymentMethod}
+
+Note: Order includes a free 5ml tester — refund only possible if the bottle is not taken from the courier.
 ''';
 
     final encoded = Uri.encodeComponent(message.trim());
