@@ -36,6 +36,7 @@ class OrderEntity extends Equatable {
   final String? promoCode;
   final int discountPercentage;
   final double deliveryFee;
+  final String paymentMethod; // 'Cash on Delivery' | 'Card (Paid via Paymob)'
 
   double get discountAmount => totalAmount * discountPercentage / 100;
   double get finalAmount => totalAmount - discountAmount + deliveryFee;
@@ -53,6 +54,7 @@ class OrderEntity extends Equatable {
     this.promoCode,
     this.discountPercentage = 0,
     this.deliveryFee = 0,
+    this.paymentMethod = 'Cash on Delivery',
   });
 
   String get statusLabel {
@@ -69,5 +71,6 @@ class OrderEntity extends Equatable {
   }
 
   @override
-  List<Object?> get props => [id, userId, status, promoCode, discountPercentage, deliveryFee];
+  List<Object?> get props =>
+      [id, userId, status, promoCode, discountPercentage, deliveryFee, paymentMethod];
 }

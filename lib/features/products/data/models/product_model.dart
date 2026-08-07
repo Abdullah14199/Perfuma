@@ -15,7 +15,16 @@ class ProductModel extends ProductEntity {
     super.reviewCount,
     super.gender,
     super.season,
+    super.strength,
+    super.bestTime,
+    super.longevity,
+    super.topNotes,
+    super.middleNotes,
+    super.baseNotes,
   });
+
+  static List<String> _stringList(dynamic value) =>
+      value is List ? value.map((e) => e.toString()).toList() : const [];
 
   factory ProductModel.fromMap(Map<String, dynamic> map, String docId) {
     return ProductModel(
@@ -32,6 +41,12 @@ class ProductModel extends ProductEntity {
       reviewCount: map['reviewCount'] as int? ?? 0,
       gender: map['gender'] as String? ?? 'Unisex',
       season: map['season'] as String? ?? 'All Seasons',
+      strength: map['strength'] as String? ?? 'Moderate',
+      bestTime: map['bestTime'] as String? ?? 'Anytime',
+      longevity: map['longevity'] as String? ?? '',
+      topNotes: _stringList(map['topNotes']),
+      middleNotes: _stringList(map['middleNotes']),
+      baseNotes: _stringList(map['baseNotes']),
     );
   }
 
@@ -49,6 +64,12 @@ class ProductModel extends ProductEntity {
       'reviewCount': reviewCount,
       'gender': gender,
       'season': season,
+      'strength': strength,
+      'bestTime': bestTime,
+      'longevity': longevity,
+      'topNotes': topNotes,
+      'middleNotes': middleNotes,
+      'baseNotes': baseNotes,
     };
   }
 }
