@@ -16,7 +16,7 @@ class ProductLocalAdvisor {
     // Checked before season: "بالليل"/"الصبح"/"سهرة" are more specific than "امتى"
     if (_matches(q, const [
       'الصبح', 'صباح', 'نهار', 'بالليل', 'ليل', 'مساء', 'سهرة', 'سهره',
-      'حفلة', 'حفله', 'بارتي', 'شغل', 'جامعة', 'خروجة', 'خروجه', 'مناسبة',
+      'حفلات','مناسبات', 'حفلة', 'حفله', 'بارتي', 'شغل', 'جامعة', 'خروجة', 'خروجه', 'مناسبة',
       'morning', 'night', 'evening', 'party', 'midnight', 'daytime',
       'office', 'work', 'occasion', 'date'
     ])) {
@@ -43,7 +43,7 @@ class ProductLocalAdvisor {
       return _strengthAnswer(isArabic);
     }
     if (_matches(q, const [
-      'نوتات', 'نوته', 'نوتة', 'مكونات', 'ريحه', 'ريحة', 'رائحة', 'روائح',
+      'بيتكون', 'نوتات', 'نوته', 'نوتة', 'مكونات', 'ريحه', 'ريحة', 'رائحة', 'روائح',
       'notes', 'note', 'ingredients', 'smell', 'scent', 'accords'
     ])) {
       return _notesAnswer(isArabic);
@@ -314,4 +314,6 @@ class ProductLocalAdvisor {
         return 'كل الفصول';
     }
   }
+
+  String _categoryAr() => product.category;
 }

@@ -411,60 +411,21 @@ Product:
                   color: AppColors.surfaceVariant,
                   borderRadius: BorderRadius.circular(24),
                 ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: TextField(
-                        controller: _controller,
-                        maxLines: 4,
-                        minLines: 1,
-                        textInputAction: TextInputAction.send,
-                        onSubmitted: _sendMessage,
-                        decoration: const InputDecoration(
-                          hintText: 'Ask... / اسأل...',
-                          border: InputBorder.none,
-                          isDense: true,
-                          contentPadding:
-                              EdgeInsets.symmetric(vertical: 12),
-                        ),
-                      ),
+                child: TextField(
+                  controller: _controller,
+                  maxLines: 4,
+                  minLines: 1,
+                  textInputAction: TextInputAction.send,
+                  onSubmitted: _sendMessage,
+                  decoration: const InputDecoration(
+                    hintText: ' Ask... / اسأل...',
+                    border: OutlineInputBorder(
+                      borderSide: BorderSide.none,
+                      borderRadius: BorderRadius.all(Radius.circular(24)),
                     ),
-                    // Voice language toggle: ع = Arabic, EN = English
-                    GestureDetector(
-                      onTap: _listening
-                          ? null
-                          : () => setState(() => _sttArabic = !_sttArabic),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 4),
-                        margin: const EdgeInsets.only(bottom: 10),
-                        decoration: BoxDecoration(
-                          color: AppColors.surface,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: AppColors.border),
-                        ),
-                        child: Text(
-                          _sttArabic ? 'ع' : 'EN',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.primary,
-                          ),
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      icon: Icon(
-                        _listening ? Icons.mic : Icons.mic_none,
-                        color: _listening
-                            ? AppColors.primary
-                            : AppColors.textSecondary,
-                      ),
-                      onPressed: _toggleListening,
-                    ),
-                  ],
+                    contentPadding:
+                        EdgeInsets.symmetric(vertical: 12),
+                  ),
                 ),
               ),
             ),
