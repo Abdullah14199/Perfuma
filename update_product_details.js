@@ -1,6 +1,7 @@
 // Updates existing Firestore products with real fragrance data:
 // longevity (hours range), strength, bestTime, and top/middle/base notes.
 // Values are based on Fragrantica community longevity/sillage vote consensus.
+// NOTE: this was already run successfully — the data is live in Firestore.
 //
 // Run with: node update_product_details.js
 // Requires: npm install firebase-admin

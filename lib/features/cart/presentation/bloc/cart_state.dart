@@ -16,6 +16,16 @@ class CartState extends Equatable {
 
   int get totalItems => items.fold(0, (sum, item) => sum + item.quantity);
 
+  /// Physical bottle count — bundle items contain 2 bottles each.
+  int get totalBottles => items.fold(
+      0,
+      (sum, item) =>
+          sum +
+          item.quantity * (item.product.id.startsWith('bundle_') ? 2 : 1));
+
+  /// Delivery is free when the order has more than 3 bottles.
+  bool get freeDelivery => totalBottles > 3;
+
   bool get isEmpty => items.isEmpty;
 
   @override

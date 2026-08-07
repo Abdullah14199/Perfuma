@@ -56,6 +56,9 @@ dependencies:
   webview_flutter: ^4.9.0
   crypto: ^3.0.3
 
+  # Custom perfume requests
+  image_picker: ^1.1.2
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

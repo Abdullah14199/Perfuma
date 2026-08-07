@@ -98,7 +98,7 @@ class ProductLocalAdvisor {
     // give a short summary + hint at what can be asked
     if (_isAboutPerfume(q)) {
       return isArabic
-          ? '${product.name} من ${product.brand} — عطر ${_categoryAr()} مناسب لـ${_genderAr()} في ${_seasonAr()}. '
+          ? '${product.name} من ${product.brand} — عطر ${product.category} مناسب لـ${_genderAr()} في ${_seasonAr()}. '
               'ممكن تسألني عن السعر، الحجم، التقييم، أو أي تفاصيل تانية.'
           : '${product.name} by ${product.brand} is a ${product.category} fragrance for ${product.gender.toLowerCase()}, best in ${product.season.toLowerCase()}. '
               'You can ask me about the price, size, rating, or any other details.';
@@ -122,6 +122,32 @@ class ProductLocalAdvisor {
 
   bool _matches(String q, List<String> keywords) =>
       keywords.any((k) => q.contains(k));
+
+  String _bestTimeAnswer(bool ar) {
+    final t = product.bestTime.toLowerCase();
+    if (ar) {
+      switch (t) {
+        case 'morning':
+          return '${product.name} مثالي للصبح والنهار ☀️ — ريحته منعشة تبدأ بيها يومك.';
+        case 'night':
+          return '${product.name} مثالي بالليل 🌙 — ريحته أعمق وأنسب للمساء والخروجات الليلية.';
+        case 'party':
+          return '${product.name} مثالي للسهرات والحفلات 🎉 — عطر مميز يلفت الانتباه في المناسبات.';
+        default:
+          return '${product.name} مناسب لأي وقت — الصبح، بالليل، أو حتى في السهرات.';
+      }
+    }
+    switch (t) {
+      case 'morning':
+        return '${product.name} is perfect for mornings and daytime ☀️ — a fresh scent to start your day.';
+      case 'night':
+        return '${product.name} is perfect for nighttime 🌙 — a deeper scent best for evenings and nights out.';
+      case 'party':
+        return '${product.name} is perfect for parties 🎉 — a statement scent that stands out at special occasions.';
+      default:
+        return '${product.name} works any time — morning, night, or even at parties.';
+    }
+  }
 
   String _seasonAnswer(bool ar) {
     final s = product.season.toLowerCase();
@@ -152,32 +178,6 @@ class ProductLocalAdvisor {
         return 'You can wear it in autumn 🍂 — ${product.name} suits fall weather perfectly.';
       default:
         return 'You can wear it any time of year — ${product.name} works for all seasons.';
-    }
-  }
-
-  String _bestTimeAnswer(bool ar) {
-    final t = product.bestTime.toLowerCase();
-    if (ar) {
-      switch (t) {
-        case 'morning':
-          return '${product.name} مثالي للصبح والنهار ☀️ — ريحته منعشة تبدأ بيها يومك.';
-        case 'night':
-          return '${product.name} مثالي بالليل 🌙 — ريحته أعمق وأنسب للمساء والخروجات الليلية.';
-        case 'party':
-          return '${product.name} مثالي للسهرات والحفلات 🎉 — عطر مميز يلفت الانتباه في المناسبات.';
-        default:
-          return '${product.name} مناسب لأي وقت — الصبح، بالليل، أو حتى في السهرات.';
-      }
-    }
-    switch (t) {
-      case 'morning':
-        return '${product.name} is perfect for mornings and daytime ☀️ — a fresh scent to start your day.';
-      case 'night':
-        return '${product.name} is perfect for nighttime 🌙 — a deeper scent best for evenings and nights out.';
-      case 'party':
-        return '${product.name} is perfect for parties 🎉 — a statement scent that stands out at special occasions.';
-      default:
-        return '${product.name} works any time — morning, night, or even at parties.';
     }
   }
 

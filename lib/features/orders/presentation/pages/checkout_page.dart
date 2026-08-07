@@ -169,7 +169,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
       createdAt: DateTime.now(),
       promoCode: _appliedPromoCode,
       discountPercentage: _discountPercentage,
-      deliveryFee: DeliveryUtil.feeFor(address),
+      deliveryFee: cartState.freeDelivery ? 0 : DeliveryUtil.feeFor(address),
       paymentMethod: paymentMethod,
     );
   }
@@ -478,6 +478,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
                 ),
 
                 const SizedBox(height: 16),
+                _buildTesterPolicySection(context),
+                const SizedBox(height: 16),
                 _buildPromoSection(context),
                 const SizedBox(height: 16),
                 _buildOrderSummarySection(context),
@@ -625,6 +627,47 @@ class _CheckoutPageState extends State<CheckoutPage> {
     );
   }
 
+  // ── 5ml tester / refund policy ─────────────────────────────────────────────
+  Widget _buildTesterPolicySection(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.primary.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.science_outlined,
+                  color: AppColors.primary, size: 18),
+              const SizedBox(width: 8),
+              Text(
+                'Free 5ml Tester & Refund Policy',
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      color: AppColors.primary,
+                    ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Your order comes with a FREE 5ml tester of your perfume. '
+            'Smell the tester first when the courier arrives:\n'
+            '• If you love it and take the bottle — the order cannot be refunded.\n'
+            '• If it\'s not for you, hand the bottle back to the courier and you can refund it.',
+            style: Theme.of(context)
+                .textTheme
+                .bodySmall
+                ?.copyWith(height: 1.6, color: AppColors.textPrimary),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildSection(BuildContext context,
       {required String title, required Widget child}) {
     return Column(
@@ -740,9 +783,11 @@ class _CheckoutPageState extends State<CheckoutPage> {
         final subtotal = cartState.totalAmount;
         final discountAmount = subtotal * _discountPercentage / 100;
         final address = _addressController.text.trim();
-        final fee = DeliveryUtil.feeFor(address);
+        final freeDelivery = cartState.freeDelivery;
+        final fee = freeDelivery ? 0.0 : DeliveryUtil.feeFor(address);
         final inCairo = address.isEmpty || DeliveryUtil.isCairo(address);
         final finalAmount = subtotal - discountAmount + fee;
+        final bottlesToFree = 4 - cartState.totalBottles;
 
         return _buildSection(
           context,
@@ -803,11 +848,58 @@ class _CheckoutPageState extends State<CheckoutPage> {
                 const SizedBox(height: 6),
                 _summaryRow(
                   context,
-                  label: inCairo
-                      ? 'Delivery (Cairo)'
-                      : 'Delivery (Outside Cairo)',
-                  value: '+ LE ${fee.toStringAsFixed(0)}',
+                  label: freeDelivery
+                      ? 'Delivery'
+                      : inCairo
+                          ? 'Delivery (Cairo)'
+                          : 'Delivery (Outside Cairo)',
+                  value: freeDelivery
+                      ? 'FREE 🎉'
+                      : '+ LE ${fee.toStringAsFixed(0)}',
+                  valueColor: freeDelivery ? AppColors.success : null,
                 ),
+
+                // Free-delivery banner / hint
+                const SizedBox(height: 10),
+                if (freeDelivery)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: AppColors.success.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                          color: AppColors.success.withValues(alpha: 0.3)),
+                    ),
+                    child: Text(
+                      '🎉 You got FREE delivery for ordering more than 3 bottles!',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: AppColors.success,
+                            fontWeight: FontWeight.w600,
+                          ),
+                    ),
+                  )
+                else if (cartState.totalBottles >= 2)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withValues(alpha: 0.06),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                          color: AppColors.primary.withValues(alpha: 0.25)),
+                    ),
+                    child: Text(
+                      'Add $bottlesToFree more bottle${bottlesToFree > 1 ? 's' : ''} to get FREE delivery! 🚚',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                    ),
+                  ),
+
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 8),
                   child: Divider(),
@@ -976,6 +1068,9 @@ class _CheckoutPageState extends State<CheckoutPage> {
     final deliveryZone = DeliveryUtil.isCairo(order.deliveryAddress)
         ? 'Cairo'
         : 'Outside Cairo';
+    final deliveryLine = order.deliveryFee == 0
+        ? 'Delivery: FREE (more than 3 bottles) 🎉'
+        : 'Delivery ($deliveryZone): LE ${order.deliveryFee.toStringAsFixed(0)}';
 
     final message = '''
 🛍️ New Order — Perfuma
@@ -989,9 +1084,11 @@ Items:
 $itemLines
 
 Subtotal: LE ${order.totalAmount.toStringAsFixed(0)}$promoLine
-Delivery ($deliveryZone): LE ${order.deliveryFee.toStringAsFixed(0)}
+$deliveryLine
 Total: LE ${order.finalAmount.toStringAsFixed(0)}
 Payment: ${order.paymentMethod}
+
+Note: Order includes a free 5ml tester — refund only possible if the bottle is not taken from the courier.
 ''';
 
     final encoded = Uri.encodeComponent(message.trim());
