@@ -1,0 +1,30 @@
+appId: com.perfuma.perfuma
+---
+
+
+- tapOn:
+    id: "nav_profile_tab"
+- waitForAnimationToEnd
+
+- assertVisible:
+    text: "My Profile"
+
+- scrollUntilVisible:
+    element:
+      id: "logout_btn"
+    direction: DOWN
+
+- tapOn:
+    id: "logout_btn"
+- waitForAnimationToEnd
+
+- assertVisible:
+    text: "Are you sure you want to logout?"
+
+# "Logout" appears as both the dialog title and button — anchor to avoid title
+- tapOn:
+    text: "^Logout$"
+- waitForAnimationToEnd
+
+- assertVisible:
+    text: "Login"

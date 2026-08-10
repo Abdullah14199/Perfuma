@@ -1,0 +1,51 @@
+appId: com.perfuma.perfuma
+---
+
+
+- assertVisible:
+    text: "Checkout"
+
+- tapOn:
+    id: "checkout_name_field"
+- eraseText: 50
+- inputText: "Perfuma Tester"
+
+- tapOn:
+    id: "checkout_phone_field"
+- eraseText: 50
+- inputText: "01099887766"
+
+- tapOn:
+    id: "checkout_address_field"
+- inputText: "123 Tahrir Square, Cairo"
+
+- hideKeyboard
+
+- scrollUntilVisible:
+    element:
+      id: "place_order_btn"
+    direction: DOWN
+
+- tapOn:
+    id: "place_order_btn"
+- waitForAnimationToEnd
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  9.  SUCCESS DIALOG – CONFIRM VIA WHATSAPP
+#      Tapping the WhatsApp button opens WhatsApp and the app AUTOMATICALLY
+#      navigates to /orders in the background (no Back press needed).
+#      launchApp brings Perfuma back to the foreground whether the process
+#      survived (resumes at /orders) or was killed (restarts at splash/home).
+# ─────────────────────────────────────────────────────────────────────────────
+- assertVisible:
+    text: "Order Placed!"
+
+- tapOn:
+    id: "whatsapp_btn"
+- waitForAnimationToEnd
+- waitForAnimationToEnd
+
+# Resume Perfuma (WhatsApp is now in foreground)
+- launchApp
+- waitForAnimationToEnd
+- waitForAnimationToEnd

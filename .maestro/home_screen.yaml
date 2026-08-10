@@ -1,0 +1,35 @@
+appId: com.perfuma.perfuma
+---
+
+- assertVisible:
+    text: "Perfuma"
+
+- tapOn:
+    id: "filter_btn"
+- waitForAnimationToEnd
+
+- tapOn:
+    text: "Women"
+- tapOn:
+    text: "Floral"
+- tapOn:
+    text: "APPLY FILTERS"
+- waitForAnimationToEnd
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  4.  BROWSE PRODUCTS – scroll down through the filtered grid then open one
+#      "- scroll" with no properties is valid in all Maestro versions (DOWN).
+#      After scrolling we tap the first product_card visible on screen.
+# ─────────────────────────────────────────────────────────────────────────────
+- scroll
+- waitForAnimationToEnd
+- scroll
+- waitForAnimationToEnd
+- scroll
+- waitForAnimationToEnd
+
+# Tap the first product card currently visible on screen
+- tapOn:
+    id: "product_card"
+    index: 0
+- waitForAnimationToEnd

@@ -1,0 +1,143 @@
+appId: com.perfuma.perfuma
+---
+
+- scroll
+- assertVisible:
+    text: "Description"
+- scroll
+- waitForAnimationToEnd
+- scroll
+
+# Tap the pinned ADD TO CART button
+- tapOn:
+    id: "add_to_cart_btn"
+- waitForAnimationToEnd
+# Extra wait for the SnackBar to fully dismiss before the nav bar is tappable
+- waitForAnimationToEnd
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  6.  CART – INCREMENT QUANTITY
+# ─────────────────────────────────────────────────────────────────────────────
+- tapOn:
+    id: "nav_cart_tab"
+- waitForAnimationToEnd
+
+- assertVisible:
+    text: "My Cart"
+
+- tapOn:
+    text: "Increase quantity"
+- waitForAnimationToEnd
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  6a. BUNDLE OFFERS – pick a 50ml + a 100ml perfume, add the bundle
+#      Default bundle type is "50ml + 100ml" (LE 1200), already selected.
+# ─────────────────────────────────────────────────────────────────────────────
+- tapOn:
+    id: "bundle_offers_btn"
+- waitForAnimationToEnd
+
+# Slot 1 → any 50ml perfume
+- tapOn:
+    id: "bundle_slot_0"
+- waitForAnimationToEnd
+- tapOn:
+    id: "picker_item"
+    index: 0
+- waitForAnimationToEnd
+
+# Slot 2 → any 100ml perfume
+- tapOn:
+    id: "bundle_slot_1"
+- waitForAnimationToEnd
+- tapOn:
+    id: "picker_item"
+    index: 0
+- waitForAnimationToEnd
+
+- tapOn:
+    id: "add_bundle_btn"
+- waitForAnimationToEnd
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  6b. REQUEST A PERFUME – photo from camera + name + add to cart
+#      Camera is an external app: shutter is bottom-center, then "OK" confirms.
+# ─────────────────────────────────────────────────────────────────────────────
+- tapOn:
+    id: "request_perfume_btn"
+- waitForAnimationToEnd
+
+- tapOn:
+    id: "add_photo_btn"
+- waitForAnimationToEnd
+
+- tapOn:
+    text: "Choose from gallery"
+- waitForAnimationToEnd
+
+# First-run media permission prompts (best effort — skipped if not shown)
+- tapOn:
+    text: "Allow"
+    optional: true
+- tapOn:
+    text: "Allow all"
+    optional: true
+- waitForAnimationToEnd
+
+# Tap the first photo in the system photo picker grid
+- tapOn: "Photo taken on 29 Jul 2026 20:19"
+- waitForAnimationToEnd
+
+# Some galleries need an extra confirm — skipped when not shown
+- tapOn:
+    text: "Done"
+    optional: true
+- tapOn:
+    text: "Add"
+    optional: true
+- waitForAnimationToEnd
+- waitForAnimationToEnd
+
+- tapOn:
+    id: "request_name_field"
+- inputText: "Bleu de Chanel"
+- hideKeyboard
+
+- tapOn:
+    id: "submit_request_btn"
+- waitForAnimationToEnd
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  6c. CART – ADD ORIGINAL BOTTLE for the 1st and 3rd items
+#      Items order: product, bundle, custom request.
+# ─────────────────────────────────────────────────────────────────────────────
+- assertVisible:
+    text: "My Cart"
+
+- tapOn:
+    id: "add_bottle_toggle"
+    index: 0
+- waitForAnimationToEnd
+
+- scrollUntilVisible:
+    element:
+      id: "add_bottle_toggle"
+      index: 1
+    direction: DOWN
+
+- tapOn:
+    id: "add_bottle_toggle"
+    index: 1
+- waitForAnimationToEnd
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  7.  PROCEED TO CHECKOUT
+# ─────────────────────────────────────────────────────────────────────────────
+- scrollUntilVisible:
+    element:
+      id: "proceed_to_checkout_btn"
+    direction: DOWN
+
+- tapOn:
+    id: "proceed_to_checkout_btn"
+- waitForAnimationToEnd

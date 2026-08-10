@@ -1,0 +1,39 @@
+appId: com.perfuma.perfuma
+---
+
+- tapOn:
+    text: "Sign Up"
+- waitForAnimationToEnd
+
+- assertVisible:
+    text: "Register"
+
+- tapOn:
+    id: "reg_name_field"
+- inputText: "Perfuma Tester"
+
+- tapOn:
+    id: "reg_email_field"
+- inputText: "perfuma.tester@test.com"
+
+- tapOn:
+    id: "reg_phone_field"
+- inputText: "01099887755"
+
+- tapOn:
+    id: "reg_password_field"
+- inputText: "Test@1234"
+
+- tapOn:
+    id: "reg_confirm_field"
+- inputText: "Test@1234"
+
+- tapOn:
+    point: 83%,48%
+
+
+- hideKeyboard
+
+- tapOn:
+    id: "sign_up_btn"
+- waitForAnimationToEnd

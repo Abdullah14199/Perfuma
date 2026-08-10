@@ -8,7 +8,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/config/app_secrets.dart';
 import 'product_local_advisor.dart';
 
-const _apiKey = claudeApiKey;
+const _apiKey = groqApiKey;
 
 class ProductChatbotSheet extends StatefulWidget {
   final ProductEntity product;
@@ -191,27 +191,33 @@ Product:
         ? apiMessages.sublist(apiMessages.length - 12)
         : apiMessages;
 
+    // Groq uses an OpenAI-compatible chat completions endpoint — the system
+    // prompt is just the first message in the array, not a separate field.
+    final groqMessages = [
+      {'role': 'system', 'content': _buildSystemPrompt()},
+      ...trimmed,
+    ];
+
     try {
       final response = await http
           .post(
-            Uri.parse('https://api.anthropic.com/v1/messages'),
+            Uri.parse('https://api.groq.com/openai/v1/chat/completions'),
             headers: {
-              'x-api-key': _apiKey,
-              'anthropic-version': '2023-06-01',
+              'Authorization': 'Bearer $_apiKey',
               'content-type': 'application/json',
             },
             body: jsonEncode({
-              'model': 'claude-haiku-4-5',
+              'model': 'openai/gpt-oss-120b',
               'max_tokens': 512,
-              'system': _buildSystemPrompt(),
-              'messages': trimmed,
+              'messages': groqMessages,
             }),
           )
           .timeout(const Duration(seconds: 30));
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body) as Map<String, dynamic>;
-        final reply = (data['content'] as List).first['text'] as String;
+        final reply =
+            (data['choices'] as List).first['message']['content'] as String;
         _addBotMessage(reply);
       } else {
         // API rejected (no credits / bad key) — stop trying it this session

@@ -1,0 +1,35 @@
+appId: com.perfuma.perfuma
+---
+
+
+- tapOn:
+    id: "nav_orders_tab"
+- waitForAnimationToEnd
+- waitForAnimationToEnd
+
+- assertVisible:
+    text: "My Orders"
+
+# ── Open cancel dialog ────────────────────────────────────────────────────────
+# Semantics wrapper removed from OutlinedButton — text matching now hits the
+# button's own semantic node which has the real onPressed action.
+- scrollUntilVisible:
+    element:
+      text: "^Cancel Order$"
+    direction: DOWN
+
+- tapOn:
+    text: "^Cancel Order$"
+- waitForAnimationToEnd
+
+# Assert the dismiss button — unique to the dialog, no regex special chars
+- assertVisible:
+    text: "No , Keep Order"
+# Wait for the dialog entrance animation to fully settle before tapping
+- waitForAnimationToEnd
+
+# ── Confirm cancellation ──────────────────────────────────────────────────────
+- tapOn:
+    text: "Yes , Cancel Order"
+- waitForAnimationToEnd
+
