@@ -25,6 +25,7 @@ class _HomePageState extends State<HomePage> {
   final _searchController = TextEditingController();
   final List<String> _categories = [
     AppStrings.all,
+    AppStrings.signature,
     AppStrings.floral,
     AppStrings.oriental,
     AppStrings.fresh,

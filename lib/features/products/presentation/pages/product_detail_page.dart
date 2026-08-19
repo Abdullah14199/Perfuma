@@ -342,14 +342,6 @@ class _ProductDetails extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          product.brand.toUpperCase(),
-          style: textTheme.labelMedium?.copyWith(
-            color: AppColors.primary,
-            letterSpacing: 2,
-          ),
-        ),
-        const SizedBox(height: 6),
         Text(product.name, style: textTheme.headlineSmall),
         const SizedBox(height: 16),
         Text(
@@ -423,7 +415,6 @@ class _ProductDetails extends StatelessWidget {
 
   Widget _buildDetailsTable(BuildContext context, ProductEntity product) {
     final rows = [
-      {'label': AppStrings.brand, 'value': product.brand},
       {'label': AppStrings.volume, 'value': product.volume},
       {'label': AppStrings.category, 'value': product.category},
       {'label': 'Gender', 'value': product.gender},
@@ -628,16 +619,6 @@ class _SuggestionCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    product.brand,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.w500,
-                        ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 2),
                   Text(
                     product.name,
                     style: Theme.of(context)

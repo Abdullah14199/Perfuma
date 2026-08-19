@@ -17,7 +17,7 @@ const db = getFirestore();
 
 // Keyed by exact product name used in seed_products.js
 const details = {
-  'Black Opium': {
+  'Noctura': {
     longevity: '7-10',
     strength: 'Strong',
     bestTime: 'Night',
@@ -25,7 +25,7 @@ const details = {
     middleNotes: ['Coffee', 'Jasmine', 'Bitter Almond', 'Licorice'],
     baseNotes: ['Vanilla', 'Patchouli', 'Cedar', 'Cashmere Wood'],
   },
-  'Invictus': {
+  'Aquora': {
     longevity: '5-7',
     strength: 'Moderate',
     bestTime: 'Morning',
@@ -33,7 +33,7 @@ const details = {
     middleNotes: ['Bay Leaf', 'Jasmine'],
     baseNotes: ['Guaiac Wood', 'Ambergris', 'Patchouli', 'Oakmoss'],
   },
-  'خمرة (Khamra)': {
+  'Kahraman': {
     longevity: '8-12',
     strength: 'Strong',
     bestTime: 'Night',
@@ -41,7 +41,7 @@ const details = {
     middleNotes: ['Dates', 'Praline', 'Tuberose'],
     baseNotes: ['Vanilla', 'Tonka Bean', 'Benzoin', 'Amberwood', 'Oud', 'Musk'],
   },
-  'Scandal': {
+  'Audace': {
     longevity: '6-8',
     strength: 'Moderate',
     bestTime: 'Night',
@@ -49,7 +49,7 @@ const details = {
     middleNotes: ['Honey', 'Gardenia', 'Orange Blossom', 'Peach'],
     baseNotes: ['Beeswax', 'Patchouli', 'Licorice'],
   },
-  'Silver Scent': {
+  'Argenta': {
     longevity: '6-9',
     strength: 'Strong',
     bestTime: 'Night',
@@ -57,7 +57,7 @@ const details = {
     middleNotes: ['Lavender', 'Cardamom', 'Spices'],
     baseNotes: ['Tonka Bean', 'Teak Wood', 'Vetiver', 'Musk'],
   },
-  'Layton': {
+  'Elyon': {
     longevity: '8-12',
     strength: 'Strong',
     bestTime: 'Party',
@@ -65,7 +65,7 @@ const details = {
     middleNotes: ['Violet', 'Jasmine', 'Geranium'],
     baseNotes: ['Vanilla', 'Cardamom', 'Sandalwood', 'Guaiac Wood', 'Patchouli', 'Pepper'],
   },
-  'Love is Heavenly': {
+  'Seraphine': {
     longevity: '3-5',
     strength: 'Light',
     bestTime: 'Morning',
@@ -73,7 +73,7 @@ const details = {
     middleNotes: ['Water Lily', 'Peony', 'Orchid'],
     baseNotes: ['Musk', 'Sandalwood'],
   },
-  'Gucci Flora': {
+  'Florinda': {
     longevity: '5-7',
     strength: 'Moderate',
     bestTime: 'Morning',
@@ -81,7 +81,7 @@ const details = {
     middleNotes: ['Rose', 'Osmanthus'],
     baseNotes: ['Patchouli', 'Sandalwood', 'Musk'],
   },
-  'Yara': {
+  'Yasmara': {
     longevity: '6-8',
     strength: 'Moderate',
     bestTime: 'Night',
@@ -89,7 +89,7 @@ const details = {
     middleNotes: ['Tropical Fruits', 'Gourmand Accord'],
     baseNotes: ['Vanilla', 'Musk', 'Sandalwood'],
   },
-  'MYSLF': {
+  'Ipsara': {
     longevity: '6-8',
     strength: 'Moderate',
     bestTime: 'Anytime',
@@ -97,7 +97,7 @@ const details = {
     middleNotes: ['Orange Blossom'],
     baseNotes: ['Ambrofix', 'Patchouli', 'Woody Notes'],
   },
-  'Kayali Vanilla 28': {
+  'Vanoire': {
     longevity: '7-10',
     strength: 'Strong',
     bestTime: 'Night',
@@ -105,7 +105,7 @@ const details = {
     middleNotes: ['Brown Sugar', 'Tonka Bean'],
     baseNotes: ['Amber Woods', 'Patchouli', 'Musk'],
   },
-  'Jaguar Classic': {
+  'Savanne': {
     longevity: '4-6',
     strength: 'Light',
     bestTime: 'Morning',
@@ -113,7 +113,7 @@ const details = {
     middleNotes: ['Ginger', 'Orange Blossom'],
     baseNotes: ['Sandalwood', 'Benzoin', 'White Musk'],
   },
-  'Good Girl': {
+  'Rebelle': {
     longevity: '7-10',
     strength: 'Strong',
     bestTime: 'Party',
@@ -121,7 +121,7 @@ const details = {
     middleNotes: ['Tuberose', 'Jasmine Sambac', 'Orange Blossom', 'Orris'],
     baseNotes: ['Tonka Bean', 'Cacao', 'Vanilla', 'Praline', 'Sandalwood'],
   },
-  'Oud Bouquet': {
+  'Oudessa': {
     longevity: '8-12',
     strength: 'Strong',
     bestTime: 'Night',
@@ -129,7 +129,7 @@ const details = {
     middleNotes: ['Rose', 'Oud'],
     baseNotes: ['Amber', 'Musk'],
   },
-  'Sauvage': {
+  'Ferox': {
     longevity: '6-9',
     strength: 'Strong',
     bestTime: 'Anytime',
@@ -137,7 +137,7 @@ const details = {
     middleNotes: ['Sichuan Pepper', 'Lavender', 'Geranium', 'Elemi'],
     baseNotes: ['Ambroxan', 'Cedar', 'Labdanum'],
   },
-  'Black Afghano': {
+  'Umbra': {
     longevity: '8-12',
     strength: 'Strong',
     bestTime: 'Night',
@@ -145,7 +145,7 @@ const details = {
     middleNotes: ['Oud', 'Incense', 'Tobacco'],
     baseNotes: ['Resins', 'Woody Notes'],
   },
-  "J'adore": {
+  'Eloria': {
     longevity: '6-8',
     strength: 'Moderate',
     bestTime: 'Morning',
@@ -153,7 +153,7 @@ const details = {
     middleNotes: ['Jasmine', 'Damascus Rose'],
     baseNotes: ['Musk', 'Sandalwood'],
   },
-  'Stronger With You': {
+  'Vaillant': {
     longevity: '6-9',
     strength: 'Strong',
     bestTime: 'Night',
@@ -161,7 +161,7 @@ const details = {
     middleNotes: ['Sage', 'Lavender'],
     baseNotes: ['Chestnut', 'Vanilla', 'Amberwood'],
   },
-  'Alexandria II': {
+  'Alexandrite': {
     longevity: '8-12',
     strength: 'Strong',
     bestTime: 'Party',
@@ -169,7 +169,7 @@ const details = {
     middleNotes: ['Rose', 'Cedar'],
     baseNotes: ['Vanilla', 'Amber', 'Sandalwood', 'Oud', 'Musk'],
   },
-  "Black L'Exces": {
+  'Exalt': {
     longevity: '5-7',
     strength: 'Moderate',
     bestTime: 'Night',
@@ -177,13 +177,21 @@ const details = {
     middleNotes: ['Amber', 'Oud'],
     baseNotes: ['Musk', 'Sandalwood'],
   },
-  'Bakarat Rouge': {
+  'Carmine': {
     longevity: '6-9',
     strength: 'Strong',
     bestTime: 'Party',
     topNotes: ['Saffron', 'Jasmine'],
     middleNotes: ['Amberwood', 'Ambergris'],
     baseNotes: ['Fir Resin', 'Cedar'],
+  },
+  'Velara': {
+    longevity: '6-9',
+    strength: 'Strong',
+    bestTime: 'Anytime',
+    topNotes: ['Lavender', 'Mandarin Orange', 'Blackcurrant'],
+    middleNotes: ['Jasmine Sambac', 'Orange Blossom'],
+    baseNotes: ['Madagascar Vanilla', 'Musk', 'Ambergris', 'Cedar'],
   },
 };
 

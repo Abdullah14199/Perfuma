@@ -47,6 +47,7 @@ class AppStrings {
   static const String woody = 'Woody';
   static const String citrus = 'Citrus';
   static const String aquatic = 'Aquatic';
+  static const String signature = 'Our Signature';
 
   // Cart
   static const String myCart = 'My Cart';

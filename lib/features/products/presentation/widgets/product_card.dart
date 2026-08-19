@@ -68,13 +68,6 @@ class ProductCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    product.brand,
-                    style: textTheme.bodySmall?.copyWith(color: AppColors.primary),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
                     product.name,
                     style: textTheme.titleSmall,
                     maxLines: 2,
